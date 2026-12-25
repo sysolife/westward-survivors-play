@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self'">
+<title>西游突围 · 修复游戏资源</title>
+<style>
+  body{margin:0;min-height:100vh;background:#081e2a;color:#fff4d9;font:17px/1.6 system-ui;display:grid;place-items:center}
+  main{max-width:28em;padding:2em;text-align:center} h1{font-size:1.6em;color:#ffdc8b}
+  button{background:#ffda87;color:#142531;border:0;border-radius:9px;font:inherit;padding:.5em 2em}
+  small{color:#97e9ca}
+</style>
+<main>
+  <h1>西游突围</h1>
+  <p role="status">正在检查游戏更新…</p>
+  <p><small>只更新游戏文件，保留本机角色和进度。</small></p>
+  <button hidden>重试</button>
+</main>
+<script>
+  // This standalone URL is outside both generations of game resource caches.
+  const statusLine = document.querySelector('p');
+  const button = document.querySelector('button');
+  const sw = navigator.serviceWorker;
+  const home = () => location.replace('./?recovered=1');
+  button.onclick = () => location.reload();
+  function failed(message) {
+    statusLine.textContent = message;
+    button.hidden = false;
+  }
+  async function repair() {
+    if (!sw) return home();
+    const reg = await sw.register('./journey-sw.js', { updateViaCache: 'none' });
+    if (!reg.installing) await reg.update();
+    const next = reg.installing || reg.waiting;
+    if (!next) return home();
+    function check() {
+      if (next.state === 'installed') {
+        statusLine.textContent = '新版已就绪，正在切换…';
+        next.postMessage({ type: 'journey-activate' });
+      } else if (next.state === 'activated') home();
+      else if (next.state === 'redundant') failed('更新失败，请检查网络和可用存储空间后重试。');
+      else statusLine.textContent = '正在下载并校验游戏文件…';
+    }
+    sw.addEventListener('message', (event) => {
+      if (event.data?.type === 'journey-busy') failed('请先关闭其他西游突围标签页，再点重试。');
+    });
+    next.addEventListener('statechange', check);
+    check();
+  }
+  setTimeout(() => {
+    if (button.hidden) failed('更新耗时较长，请检查网络连接后重试。');
+  }, 90000);
+  repair().catch(() => failed('暂时无法更新，请检查网络后重试。'));
+</script>
+</html>

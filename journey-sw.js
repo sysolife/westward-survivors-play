@@ -1,141 +1,23 @@
-// A single origin can host several games. Only handle the generated files in this scope.
-const scope = self.registration.scope;
-const store = 'journey-v1:' + scope;
-const latest = scope + '?release';
-const binding = (id) => scope + '?client=' + encodeURIComponent(id);
-const key = (path, hash) => scope + path + '?content=' + encodeURIComponent(hash);
-const allowed =
-  /^(?:index\.html|(?:index|application)\.js|style\.css|(?:assets|src|cocos-js)\/[\w@./-]+\.(?:js|json|bin|wasm|jpg|png|mp3))$/;
-const pinned = new Map();
+/*! Workbox
+Copyright 2018 Google LLC
 
-async function read(cache, url) {
-  const response = await cache.match(url);
-  return response && response.json();
-}
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-// Serialize publishers. A partially written release is invisible until the final manifest put.
-let queue = Promise.resolve();
-function publish(cache, firstVisit) {
-  const job = queue.then(async () => {
-    const response = await fetch(scope + 'journey-assets.json', {
-      cache: 'no-cache',
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) throw new Error('Manifest unavailable');
-    const files = await response.json();
-    const entries = Object.entries(files);
-    if (
-      !files['index.html'] ||
-      !files['cocos-js/cc.js'] ||
-      !files['assets/main/index.js'] ||
-      entries.some(
-        ([path, hash]) =>
-          !allowed.test(path) || path.includes('..') || !/^sha256-[A-Za-z0-9+/]{43}=$/.test(hash),
-      )
-    ) {
-      throw new Error('Invalid game manifest');
-    }
-    const existing = new Set((await cache.keys()).map((request) => request.url));
-    const previous = await read(cache, latest);
-    if (previous) await collect(cache, previous, files, existing);
-    const missing = entries.filter(([path, hash]) => !existing.has(key(path, hash)));
-    // Limit concurrency on mobile. Reuse fresh HTTP responses already downloaded by Cocos on first visit.
-    async function copy() {
-      while (missing.length) {
-        const [path, hash] = missing.shift();
-        const url = key(path, hash);
-        const options = { integrity: hash, signal: AbortSignal.timeout(30000) };
-        let file;
-        if (firstVisit) {
-          try {
-            file = await fetch(scope + path, { ...options, cache: 'force-cache' });
-          } catch {}
-        }
-        if (!file?.ok) file = await fetch(url, { ...options, cache: 'reload' });
-        if (file.status !== 200 || file.redirected) throw new Error('Unavailable asset: ' + path);
-        await cache.put(url, file);
-      }
-    }
-    const results = await Promise.allSettled(Array.from({ length: Math.min(4, missing.length) }, copy));
-    const error = results.find((result) => result.status === 'rejected');
-    if (error) throw error.reason;
-    if (JSON.stringify(previous) !== JSON.stringify(files)) await cache.put(latest, Response.json(files));
-    return files;
-  });
-  queue = job.catch(() => {});
-  return job;
-}
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
 
-// Retain releases still in use by another tab, including after the worker is restarted.
-async function collect(cache, previous, files, keys) {
-  const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-  const keep = new Set([latest]);
-  const retain = (manifest) => Object.entries(manifest).forEach(([path, hash]) => keep.add(key(path, hash)));
-  retain(previous);
-  // Keep already verified files when retrying an interrupted update.
-  retain(files);
-  for (const client of tabs) {
-    if (!client.url.startsWith(scope)) continue;
-    keep.add(binding(client.id));
-    const manifest = pinned.get(client.id) || (await read(cache, binding(client.id)));
-    if (manifest) retain(manifest);
-  }
-  for (const id of pinned.keys()) if (!keep.has(binding(id))) pinned.delete(id);
-  for (const url of keys) if (!keep.has(url)) await cache.delete(url);
-}
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(store).then((cache) => publish(cache, true)));
-});
-
-async function navigate(event, cache, update) {
-  const prior = await read(cache, latest);
-  // A slow update can complete in the background without blocking a usable previous release.
-  const files = prior
-    ? await Promise.race([
-        update.catch(() => prior),
-        new Promise((resolve) => setTimeout(() => resolve(prior), 1500)),
-      ])
-    : await update;
-  const page = await cache.match(key('index.html', files['index.html']));
-  if (!page) throw new Error('Cached page missing');
-  const id = event.resultingClientId;
-  if (id) {
-    pinned.set(id, files);
-    await cache.put(binding(id), Response.json(files)).catch(() => {});
-  }
-  return page;
-}
-
-async function asset(event, path) {
-  const cache = await caches.open(store).catch(() => null);
-  if (!cache) return fetch(event.request);
-  const id = event.clientId;
-  const files = pinned.get(id) || (id && (await read(cache, binding(id)))) || (await read(cache, latest));
-  const hash = files?.[path];
-  if (!hash) return fetch(event.request);
-  if (id) pinned.set(id, files);
-  const url = key(path, hash);
-  const hit = await cache.match(url);
-  if (hit) return hit;
-  const file = await fetch(url, { integrity: hash });
-  if (file.status === 200) await cache.put(url, file.clone()).catch(() => {});
-  return file;
-}
-
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  if (request.method !== 'GET' || !request.url.startsWith(scope) || request.headers.has('range')) return;
-  const url = new URL(request.url);
-  const path = url.pathname.slice(new URL(scope).pathname.length);
-  if (request.mode === 'navigate' && (!path || path === 'index.html')) {
-    const cache = caches.open(store);
-    const update = cache.then((c) => publish(c, false));
-    const page = cache.then((c) => navigate(event, c, update));
-    event.respondWith(page.catch(() => fetch(request)));
-    event.waitUntil(update.catch(() => {}));
-  } else if (allowed.test(path) && (!url.search ||
-    ((path === 'cocos-js/cc.js' || path === 'src/import-map.json') && /^\?v=[a-f0-9]{16}$/.test(url.search)))) {
-    event.respondWith(asset(event, path));
-  }
-});
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+(()=>{var a=[{url:"application.js",revision:"359f85dd922e2568",integrity:"sha256-NZ+F3ZIuJWiqmRr5Wlw1agECBCyJGCUph7+9N/IVPrI="},{url:"assets/internal/config.json",revision:"4015c2df47f24e58",integrity:"sha256-QBXC30fyTlga+DoWbeJCpH0T++Q1qWygZNGCSN7ROgM="},{url:"assets/internal/import/0e/0e107f583.json",revision:"34c04e8862c32ac1",integrity:"sha256-NMBOiGLDKsH/bKS3IvMyUU2RoK4ZCOV1pLEioXGduho="},{url:"assets/internal/index.js",revision:"19bd675acfdd6f12",integrity:"sha256-Gb1nWs/dbxLUv+yS+k+jVLV8He5yVjJdziDr/FZXtYw="},{url:"assets/main/config.json",revision:"5b5227d996d9aaed",integrity:"sha256-W1In2ZbZqu3lSOwO6P8ybjmQfSfd4bZgd/2bLDD9MvE="},{url:"assets/main/import/8f/8f8ba51a-08df-460a-9330-62611a8151ae.json",revision:"69bf7beeb8b701f8",integrity:"sha256-ab977ri3AfjVJosUydZg2Q3OHfailxPJcnTdxNneuQ4="},{url:"assets/main/import/ba/ba21476f-2866-4f81-9c4d-6e359316e448.json",revision:"0a34e9263b215bb6",integrity:"sha256-CjTpJjshW7Zh1jNNtqJVSXxs2sHxxAsTD1C/nZH03Tk="},{url:"assets/main/import/fd/fd8ec536-a354-4a17-9c74-4f3883c378c8.json",revision:"c2eee4552a460ed9",integrity:"sha256-wu7kVSpGDtl1kfUn4Se5XIEdX3lrlEjz9wWXSvm+up0="},{url:"assets/main/index.js",revision:"ddd6f1727cfc90a2",integrity:"sha256-3dbxcnz8kKJzhjylOmEcN5Gya8S+wszsfCK+qYEQBS0="},{url:"assets/resources/config.json",revision:"e73f8a0e0f62860f",integrity:"sha256-5z+KDg9ihg916umGRZdjt/pWtNZ7FbFD24kwUJF+EFc="},{url:"assets/resources/import/0e/0eb374e8c.json",revision:"6d44b344c476dbd6",integrity:"sha256-bUSzRMR229ZNhabDXAi4wJ4qLAb6qnHcaqeBI9yRPqA="},{url:"assets/resources/import/0f/0f2c6253-fc9f-4502-9484-a207d0ee39d1.json",revision:"fa4eace016b36a50",integrity:"sha256-+k6s4BazalAptjp3HDUCt/5lvmPeqNjWZQpjVtxK6d8="},{url:"assets/resources/import/14/14c154db-1405-4cc4-b3c2-f8a1dcb2d0af.json",revision:"6dfa3c0de2e1503d",integrity:"sha256-bfo8DeLhUD1cj/4A6VlHKeDtodbP849bJL5syj2LFgI="},{url:"assets/resources/import/14/14c154db-1405-4cc4-b3c2-f8a1dcb2d0af@f9941.json",revision:"bb5356b641b23070",integrity:"sha256-u1NWtkGyMHDOFaOIJNyjzraspFxGs1Z+gg2+7mMszOg="},{url:"assets/resources/import/1e/1e55849b-f404-4cd5-a204-9cafeda28f46.json",revision:"6dfa3c0de2e1503d",integrity:"sha256-bfo8DeLhUD1cj/4A6VlHKeDtodbP849bJL5syj2LFgI="},{url:"assets/resources/import/1e/1e55849b-f404-4cd5-a204-9cafeda28f46@f9941.json",revision:"48a4f02498ddf45d",integrity:"sha256-SKTwJJjd9F0jXo/idkW3Efob/yXhB4ucY77HGLOluYk="},{url:"assets/resources/import/24/2478ccaf-c594-43c7-9bb9-2edda845b00f.json",revision:"6dfa3c0de2e1503d",integrity:"sha256-bfo8DeLhUD1cj/4A6VlHKeDtodbP849bJL5syj2LFgI="},{url:"assets/resources/import/24/2478ccaf-c594-43c7-9bb9-2edda845b00f@f9941.json",revision:"47d7db6cc1a9e734",integrity:"sha256-R9fbbMGp5zT7zZo5D3JC4FicadhrTFaPts9O0/FKj3Q="},{url:"assets/resources/import/2b/2bc7c09e-1395-4f99-b8b2-36dc37c31ef1.json",revision:"b34c9ec8611e1e9c",integrity:"sha256-s0yeyGEeHpx3RwvCZceFg5YQESyXlc7XgwFc33uqBQA="},{url:"assets/resources/import/2b/2be91a3d-65cf-4b9f-b202-72dfee16cf2f.json",revision:"b17faee673cfe601",integrity:"sha256-sX+u5nPP5gGrhgPLe6RE1taXBIIQm9fBu7Rz28Z/r3w="},{url:"assets/resources/import/70/70fd07f4-21a4-40bd-97b0-c7560b4ce8f5.json",revision:"60928632edcd22b5",integrity:"sha256-YJKGMu3NIrVpSowi3gHeDSy7bzdBAyQqmaQ5TMdn9E0="},{url:"assets/resources/import/70/70fd07f4-21a4-40bd-97b0-c7560b4ce8f5@f9941.json",revision:"6d18016cf180bfe6",integrity:"sha256-bRgBbPGAv+bYJN71meVHHBmd5NqOB+6NxCfpI7j5rKg="},{url:"assets/resources/import/73/73d2db59-292b-4dd3-9e1b-73fb9ddbe014.json",revision:"282b861005629de3",integrity:"sha256-KCuGEAVineMN/fJXP4s2NEYAZwcc1tH67/PhIfYbzXQ="},{url:"assets/resources/import/7b/7b6da85c-71e2-4611-b29b-096338b1f137.json",revision:"6dfa3c0de2e1503d",integrity:"sha256-bfo8DeLhUD1cj/4A6VlHKeDtodbP849bJL5syj2LFgI="},{url:"assets/resources/import/7b/7b6da85c-71e2-4611-b29b-096338b1f137@f9941.json",revision:"3cd33da68ffa988a",integrity:"sha256-PNM9po/6mIpqrJYRKjc9kFGkdHArspBlaqmTkx6wtok="},{url:"assets/resources/import/7d/7de0884d-e028-4003-b66e-de1807119937.json",revision:"2d15bd12f5a3ddd8",integrity:"sha256-LRW9EvWj3diwYMGT84AbE42iqwnn/wvnGBL5oMEKof4="},{url:"assets/resources/import/8e/8ed8a0e2-de77-4b0a-89ad-821b62302ba7.json",revision:"60928632edcd22b5",integrity:"sha256-YJKGMu3NIrVpSowi3gHeDSy7bzdBAyQqmaQ5TMdn9E0="},{url:"assets/resources/import/8e/8ed8a0e2-de77-4b0a-89ad-821b62302ba7@f9941.json",revision:"63289ea5e78f03d7",integrity:"sha256-YyiepeePA9cFXqZAzmqMQiD5phyoNpM+B832rrq250g="},{url:"assets/resources/import/9b/9b5bbe0d-c17b-45c1-9a93-1c5019fbb393.json",revision:"6403199879f370fe",integrity:"sha256-ZAMZmHnzcP7dloGwb9VGAW08s/7lPB48TKCexi0G+N8="},{url:"assets/resources/import/9d/9d65dd69-f832-4676-8dc9-bc98df779b41.json",revision:"6dfa3c0de2e1503d",integrity:"sha256-bfo8DeLhUD1cj/4A6VlHKeDtodbP849bJL5syj2LFgI="},{url:"assets/resources/import/9d/9d65dd69-f832-4676-8dc9-bc98df779b41@f9941.json",revision:"fbf5de811be1a0dd",integrity:"sha256-+/XegRvhoN25ZZvdfeHfGcAVCOJGmp5AVmT/l/iS97k="},{url:"assets/resources/import/cc/cc135589-544b-4b61-b58c-1eda44c55304.json",revision:"60928632edcd22b5",integrity:"sha256-YJKGMu3NIrVpSowi3gHeDSy7bzdBAyQqmaQ5TMdn9E0="},{url:"assets/resources/import/cc/cc135589-544b-4b61-b58c-1eda44c55304@f9941.json",revision:"8719495f04c6ce65",integrity:"sha256-hxlJXwTGzmVbVxzXunJ3uoTXH+2uUxUOpOboXxK5kz4="},{url:"assets/resources/import/db/dbcf88bb-5faa-4c75-9433-914293fc223c.json",revision:"60928632edcd22b5",integrity:"sha256-YJKGMu3NIrVpSowi3gHeDSy7bzdBAyQqmaQ5TMdn9E0="},{url:"assets/resources/import/db/dbcf88bb-5faa-4c75-9433-914293fc223c@f9941.json",revision:"9a67e77791529b2d",integrity:"sha256-mmfnd5FSmy06ETCMX6aPH3ig+PwjFA0zCcsSgIUUQoQ="},{url:"assets/resources/import/e2/e20e93be-52d5-480f-93a1-9f2bf23e4e58.json",revision:"60928632edcd22b5",integrity:"sha256-YJKGMu3NIrVpSowi3gHeDSy7bzdBAyQqmaQ5TMdn9E0="},{url:"assets/resources/import/e2/e20e93be-52d5-480f-93a1-9f2bf23e4e58@f9941.json",revision:"9203411ec76059c2",integrity:"sha256-kgNBHsdgWcJnfmYb82WtoLm0ZThSXNJwWs0ETi1flbQ="},{url:"assets/resources/import/fd/fdf3e98e-e018-42bc-925d-52fad65faffe.json",revision:"7ed680b1f091e482",integrity:"sha256-ftaAsfCR5IKee8F3K+kakEJmq1Y35ICCuyG6wUB/e24="},{url:"assets/resources/index.js",revision:"51a07ab61ee49561",integrity:"sha256-UaB6th7klWHSlzT/buCVsNikeZi74wpvGXO/PIt/qiU="},{url:"assets/resources/native/0f/0f2c6253-fc9f-4502-9484-a207d0ee39d1.mp3",revision:"e3862ee804c1365b",integrity:"sha256-44Yu6ATBNludTcDI86yjuthCn5YeTIorGqFTe7AOeaU="},{url:"assets/resources/native/14/14c154db-1405-4cc4-b3c2-f8a1dcb2d0af.jpg",revision:"222fc391c30cce7b",integrity:"sha256-Ii/DkcMMzntopnAoTP/U3mW1rK9TN8E1y4TNxpu2jBo="},{url:"assets/resources/native/1e/1e55849b-f404-4cd5-a204-9cafeda28f46.jpg",revision:"3c79214d6fd082b3",integrity:"sha256-PHkhTW/QgrMXKi444+l/aYs9/hgOz7X72AR97V7ZU0A="},{url:"assets/resources/native/24/2478ccaf-c594-43c7-9bb9-2edda845b00f.jpg",revision:"68e160d2777a2c5f",integrity:"sha256-aOFg0nd6LF+5rqLiR/0Kbn/nIAgi5/nNMM5+rL/IS0I="},{url:"assets/resources/native/2b/2bc7c09e-1395-4f99-b8b2-36dc37c31ef1.mp3",revision:"7b321a1dd34fc9b7",integrity:"sha256-ezIaHdNPybcw1TTPFgQFE6OM24teVtj88e9IETykF7I="},{url:"assets/resources/native/2b/2be91a3d-65cf-4b9f-b202-72dfee16cf2f.mp3",revision:"fafa31798309b338",integrity:"sha256-+voxeYMJszgx9/9OHclcyoBOX4RQ2HwCR1888q3HkRM="},{url:"assets/resources/native/70/70fd07f4-21a4-40bd-97b0-c7560b4ce8f5.png",revision:"50661e2daa1f9f8a",integrity:"sha256-UGYeLaofn4qN5WKmwJ4m7YLlVvBO+9wkcZyks4aHCyw="},{url:"assets/resources/native/73/73d2db59-292b-4dd3-9e1b-73fb9ddbe014.bin",revision:"0809a6c19fae808c",integrity:"sha256-CAmmwZ+ugIyRRNqoQSOP8/wJ2B8Y1GSk2EEb9yGlae0="},{url:"assets/resources/native/7b/7b6da85c-71e2-4611-b29b-096338b1f137.jpg",revision:"d4705ff684007106",integrity:"sha256-1HBf9oQAcQb5B6woJFQkH9LS9kUcSynXk0/dITW43LA="},{url:"assets/resources/native/7d/7de0884d-e028-4003-b66e-de1807119937.mp3",revision:"b13df586897d6b4b",integrity:"sha256-sT31hol9a0uij7kJXEHzqw4AocWe0Va1AnINB/TVfHU="},{url:"assets/resources/native/8e/8ed8a0e2-de77-4b0a-89ad-821b62302ba7.png",revision:"ebc5ca8f70e14957",integrity:"sha256-68XKj3DhSVf1xc1tAqqKwottnkDn/Kr1BVoxfIpsiro="},{url:"assets/resources/native/9b/9b5bbe0d-c17b-45c1-9a93-1c5019fbb393.mp3",revision:"ab83c54d09a1bb6e",integrity:"sha256-q4PFTQmhu26iG8873c+N3f0m6gSndwGfsR0g+xKf4yo="},{url:"assets/resources/native/9d/9d65dd69-f832-4676-8dc9-bc98df779b41.jpg",revision:"cb9fe9c040464e4e",integrity:"sha256-y5/pwEBGTk6CIA1yRppHzCikXPsECePKay2DCbohxR4="},{url:"assets/resources/native/cc/cc135589-544b-4b61-b58c-1eda44c55304.png",revision:"9d17159bacab575d",integrity:"sha256-nRcVm6yrV11qViVeYNTVUdwsS2iIoK2m4d0SDo/ENx8="},{url:"assets/resources/native/db/dbcf88bb-5faa-4c75-9433-914293fc223c.png",revision:"d6452a21c58e20c3",integrity:"sha256-1kUqIcWOIMP+tUo2/Cz+eG8PfDtyIThshZNnYfcAB70="},{url:"assets/resources/native/e2/e20e93be-52d5-480f-93a1-9f2bf23e4e58.png",revision:"b706167ddfc53f8e",integrity:"sha256-twYWfd/FP44wQemRNk6UYHxBeFTXlFpvQrup0ApgM0A="},{url:"assets/resources/native/fd/fdf3e98e-e018-42bc-925d-52fad65faffe.mp3",revision:"74db390a7e4844db",integrity:"sha256-dNs5Cn5IRNu82m6faTEGfz7LrI9xo/o/lrw0rvfHf74="},{url:"cocos-js/cc.js",revision:"fe07b1794d27e0f9",integrity:"sha256-/gexeU0n4Pm95v++/KTvE3u9XXddtYEwGoFn4c9YRxg="},{url:"index.html",revision:"b94644c2344e8588",integrity:"sha256-uUZEwjROhYiUvdnNyvv/XNM0DTg61Xrlj9mGm+mmhfA="},{url:"index.js",revision:"4317cb547b4d105f",integrity:"sha256-QxfLVHtNEF9pNGuSXZYd9/lRAC/VpKqugHo2GqGtSc0="},{url:"src/chunks/bundle.js",revision:"676505eab615bbe3",integrity:"sha256-Z2UF6rYVu+NDcUiZSkEZd2I9vdUsQzagDxffUvNSfiY="},{url:"src/effect.bin",revision:"b0d92f8307e3109a",integrity:"sha256-sNkvgwfjEJq+ivioY9aP61jPT0nPAAsdSPuz3DrUVVY="},{url:"src/import-map.json",revision:"320f7c8f6478786c",integrity:"sha256-Mg98j2R4eGyQvYKC1mHQ1MswOl7vxUWtfs/L/Fhl+1c="},{url:"src/polyfills.bundle.js",revision:"f1e4ced3322168d6",integrity:"sha256-8eTO0zIhaNa5kV54Lkwc8QVddfZvKzjn/NYPSM+JCCs="},{url:"src/settings.json",revision:"32678bb477f12485",integrity:"sha256-MmeLtHfxJIXWzkLeCCr9g8g4XW0/C6/E1eeR29biXW0="},{url:"src/system.bundle.js",revision:"90f192f3b04f7fcb",integrity:"sha256-kPGS87BPf8tbupwVdFzdGnmNm4VfdSxe5+SLtSbdVD0="},{url:"style.css",revision:"338fc9d734af6010",integrity:"sha256-M4/J1zSvYBA+bTAzM+KLQT9Heylf190jPccCIyDFbkg="}];try{self["workbox:core:7.4.0"]&&_()}catch{}var B=(s,...e)=>{let t=s;return e.length>0&&(t+=` :: ${JSON.stringify(e)}`),t};var j=B;var l=class extends Error{constructor(e,t){let r=j(e,t);super(r),this.name=e,this.details=t}};var h={googleAnalytics:"googleAnalytics",precache:"precache-v2",prefix:"workbox",runtime:"runtime",suffix:typeof registration!="undefined"?registration.scope:""},k=s=>[h.prefix,s,h.suffix].filter(e=>e&&e.length>0).join("-"),H=s=>{for(let e of Object.keys(h))s(e)},p={updateDetails:s=>{H(e=>{typeof s[e]=="string"&&(h[e]=s[e])})},getGoogleAnalyticsName:s=>s||k(h.googleAnalytics),getPrecacheName:s=>s||k(h.precache),getPrefix:()=>h.prefix,getRuntimeName:s=>s||k(h.runtime),getSuffix:()=>h.suffix};function L(s,e){let t=e();return s.waitUntil(t),t}try{self["workbox:precaching:7.4.0"]&&_()}catch{}var J="__WB_REVISION__";function q(s){if(!s)throw new l("add-to-cache-list-unexpected-type",{entry:s});if(typeof s=="string"){let n=new URL(s,location.href);return{cacheKey:n.href,url:n.href}}let{revision:e,url:t}=s;if(!t)throw new l("add-to-cache-list-unexpected-type",{entry:s});if(!e){let n=new URL(t,location.href);return{cacheKey:n.href,url:n.href}}let r=new URL(t,location.href),o=new URL(t,location.href);return r.searchParams.set(J,e),{cacheKey:r.href,url:o.href}}var w=class{constructor(){this.updatedURLs=[],this.notUpdatedURLs=[],this.handlerWillStart=async({request:e,state:t})=>{t&&(t.originalRequest=e)},this.cachedResponseWillBeUsed=async({event:e,state:t,cachedResponse:r})=>{if(e.type==="install"&&t&&t.originalRequest&&t.originalRequest instanceof Request){let o=t.originalRequest.url;r?this.notUpdatedURLs.push(o):this.updatedURLs.push(o)}return r}}};var v=class{constructor({precacheController:e}){this.cacheKeyWillBeUsed=async({request:t,params:r})=>{let o=(r==null?void 0:r.cacheKey)||this._precacheController.getCacheKeyForURL(t.url);return o?new Request(o,{headers:t.headers}):t},this._precacheController=e}};var b;function $(){if(b===void 0){let s=new Response("");if("body"in s)try{new Response(s.body),b=!0}catch{b=!1}b=!1}return b}async function D(s,e){let t=null;if(s.url&&(t=new URL(s.url).origin),t!==self.location.origin)throw new l("cross-origin-copy-response",{origin:t});let r=s.clone(),o={headers:new Headers(r.headers),status:r.status,statusText:r.statusText},n=e?e(o):o,i=$()?r.body:await r.blob();return new Response(i,n)}var P=s=>new URL(String(s),location.href).href.replace(new RegExp(`^${location.origin}`),"");function K(s,e){let t=new URL(s);for(let r of e)t.searchParams.delete(r);return t.href}async function O(s,e,t,r){let o=K(e.url,t);if(e.url===o)return s.match(e,r);let n=Object.assign(Object.assign({},r),{ignoreSearch:!0}),i=await s.keys(e,n);for(let c of i){let u=K(c.url,t);if(o===u)return s.match(c,r)}}var R=class{constructor(){this.promise=new Promise((e,t)=>{this.resolve=e,this.reject=t})}};var A=new Set;async function S(){for(let s of A)await s()}function I(s){return new Promise(e=>setTimeout(e,s))}try{self["workbox:strategies:7.4.0"]&&_()}catch{}function C(s){return typeof s=="string"?new Request(s):s}var E=class{constructor(e,t){this._cacheKeys={},Object.assign(this,t),this.event=t.event,this._strategy=e,this._handlerDeferred=new R,this._extendLifetimePromises=[],this._plugins=[...e.plugins],this._pluginStateMap=new Map;for(let r of this._plugins)this._pluginStateMap.set(r,{});this.event.waitUntil(this._handlerDeferred.promise)}async fetch(e){let{event:t}=this,r=C(e);if(r.mode==="navigate"&&t instanceof FetchEvent&&t.preloadResponse){let i=await t.preloadResponse;if(i)return i}let o=this.hasCallback("fetchDidFail")?r.clone():null;try{for(let i of this.iterateCallbacks("requestWillFetch"))r=await i({request:r.clone(),event:t})}catch(i){if(i instanceof Error)throw new l("plugin-error-request-will-fetch",{thrownErrorMessage:i.message})}let n=r.clone();try{let i;i=await fetch(r,r.mode==="navigate"?void 0:this._strategy.fetchOptions);for(let c of this.iterateCallbacks("fetchDidSucceed"))i=await c({event:t,request:n,response:i});return i}catch(i){throw o&&await this.runCallbacks("fetchDidFail",{error:i,event:t,originalRequest:o.clone(),request:n.clone()}),i}}async fetchAndCachePut(e){let t=await this.fetch(e),r=t.clone();return this.waitUntil(this.cachePut(e,r)),t}async cacheMatch(e){let t=C(e),r,{cacheName:o,matchOptions:n}=this._strategy,i=await this.getCacheKey(t,"read"),c=Object.assign(Object.assign({},n),{cacheName:o});r=await caches.match(i,c);for(let u of this.iterateCallbacks("cachedResponseWillBeUsed"))r=await u({cacheName:o,matchOptions:n,cachedResponse:r,request:i,event:this.event})||void 0;return r}async cachePut(e,t){let r=C(e);await I(0);let o=await this.getCacheKey(r,"write");if(!t)throw new l("cache-put-with-no-response",{url:P(o.url)});let n=await this._ensureResponseSafeToCache(t);if(!n)return!1;let{cacheName:i,matchOptions:c}=this._strategy,u=await self.caches.open(i),m=this.hasCallback("cacheDidUpdate"),W=m?await O(u,o.clone(),["__WB_REVISION__"],c):null;try{await u.put(o,m?n.clone():n)}catch(f){if(f instanceof Error)throw f.name==="QuotaExceededError"&&await S(),f}for(let f of this.iterateCallbacks("cacheDidUpdate"))await f({cacheName:i,oldResponse:W,newResponse:n.clone(),request:o,event:this.event});return!0}async getCacheKey(e,t){let r=`${e.url} | ${t}`;if(!this._cacheKeys[r]){let o=e;for(let n of this.iterateCallbacks("cacheKeyWillBeUsed"))o=C(await n({mode:t,request:o,event:this.event,params:this.params}));this._cacheKeys[r]=o}return this._cacheKeys[r]}hasCallback(e){for(let t of this._strategy.plugins)if(e in t)return!0;return!1}async runCallbacks(e,t){for(let r of this.iterateCallbacks(e))await r(t)}*iterateCallbacks(e){for(let t of this._strategy.plugins)if(typeof t[e]=="function"){let r=this._pluginStateMap.get(t);yield n=>{let i=Object.assign(Object.assign({},n),{state:r});return t[e](i)}}}waitUntil(e){return this._extendLifetimePromises.push(e),e}async doneWaiting(){for(;this._extendLifetimePromises.length;){let e=this._extendLifetimePromises.splice(0),r=(await Promise.allSettled(e)).find(o=>o.status==="rejected");if(r)throw r.reason}}destroy(){this._handlerDeferred.resolve(null)}async _ensureResponseSafeToCache(e){let t=e,r=!1;for(let o of this.iterateCallbacks("cacheWillUpdate"))if(t=await o({request:this.request,response:t,event:this.event})||void 0,r=!0,!t)break;return r||t&&t.status!==200&&(t=void 0),t}};var U=class{constructor(e={}){this.cacheName=p.getRuntimeName(e.cacheName),this.plugins=e.plugins||[],this.fetchOptions=e.fetchOptions,this.matchOptions=e.matchOptions}handle(e){let[t]=this.handleAll(e);return t}handleAll(e){e instanceof FetchEvent&&(e={event:e,request:e.request});let t=e.event,r=typeof e.request=="string"?new Request(e.request):e.request,o="params"in e?e.params:void 0,n=new E(this,{event:t,request:r,params:o}),i=this._getResponse(n,r,t),c=this._awaitComplete(i,n,r,t);return[i,c]}async _getResponse(e,t,r){await e.runCallbacks("handlerWillStart",{event:r,request:t});let o;try{if(o=await this._handle(t,e),!o||o.type==="error")throw new l("no-response",{url:t.url})}catch(n){if(n instanceof Error){for(let i of e.iterateCallbacks("handlerDidError"))if(o=await i({error:n,event:r,request:t}),o)break}if(!o)throw n}for(let n of e.iterateCallbacks("handlerWillRespond"))o=await n({event:r,request:t,response:o});return o}async _awaitComplete(e,t,r,o){let n,i;try{n=await e}catch{}try{await t.runCallbacks("handlerDidRespond",{event:o,request:r,response:n}),await t.doneWaiting()}catch(c){c instanceof Error&&(i=c)}if(await t.runCallbacks("handlerDidComplete",{event:o,request:r,response:n,error:i}),t.destroy(),i)throw i}};var g=class s extends U{constructor(e={}){e.cacheName=p.getPrecacheName(e.cacheName),super(e),this._fallbackToNetwork=e.fallbackToNetwork!==!1,this.plugins.push(s.copyRedirectedCacheableResponsesPlugin)}async _handle(e,t){let r=await t.cacheMatch(e);return r||(t.event&&t.event.type==="install"?await this._handleInstall(e,t):await this._handleFetch(e,t))}async _handleFetch(e,t){let r,o=t.params||{};if(this._fallbackToNetwork){let n=o.integrity,i=e.integrity,c=!i||i===n;if(r=await t.fetch(new Request(e,{integrity:e.mode!=="no-cors"?i||n:void 0})),n&&c&&e.mode!=="no-cors"){this._useDefaultCacheabilityPluginIfNeeded();let u=await t.cachePut(e,r.clone())}}else throw new l("missing-precache-entry",{cacheName:this.cacheName,url:e.url});return r}async _handleInstall(e,t){this._useDefaultCacheabilityPluginIfNeeded();let r=await t.fetch(e);if(!await t.cachePut(e,r.clone()))throw new l("bad-precaching-response",{url:e.url,status:r.status});return r}_useDefaultCacheabilityPluginIfNeeded(){let e=null,t=0;for(let[r,o]of this.plugins.entries())o!==s.copyRedirectedCacheableResponsesPlugin&&(o===s.defaultPrecacheCacheabilityPlugin&&(e=r),o.cacheWillUpdate&&t++);t===0?this.plugins.push(s.defaultPrecacheCacheabilityPlugin):t>1&&e!==null&&this.plugins.splice(e,1)}};g.defaultPrecacheCacheabilityPlugin={async cacheWillUpdate({response:s}){return!s||s.status>=400?null:s}};g.copyRedirectedCacheableResponsesPlugin={async cacheWillUpdate({response:s}){return s.redirected?await D(s):s}};var N=class{constructor({cacheName:e,plugins:t=[],fallbackToNetwork:r=!0}={}){this._urlsToCacheKeys=new Map,this._urlsToCacheModes=new Map,this._cacheKeysToIntegrities=new Map,this._strategy=new g({cacheName:p.getPrecacheName(e),plugins:[...t,new v({precacheController:this})],fallbackToNetwork:r}),this.install=this.install.bind(this),this.activate=this.activate.bind(this)}get strategy(){return this._strategy}precache(e){this.addToCacheList(e),this._installAndActiveListenersAdded||(self.addEventListener("install",this.install),self.addEventListener("activate",this.activate),this._installAndActiveListenersAdded=!0)}addToCacheList(e){let t=[];for(let r of e){typeof r=="string"?t.push(r):r&&r.revision===void 0&&t.push(r.url);let{cacheKey:o,url:n}=q(r),i=typeof r!="string"&&r.revision?"reload":"default";if(this._urlsToCacheKeys.has(n)&&this._urlsToCacheKeys.get(n)!==o)throw new l("add-to-cache-list-conflicting-entries",{firstEntry:this._urlsToCacheKeys.get(n),secondEntry:o});if(typeof r!="string"&&r.integrity){if(this._cacheKeysToIntegrities.has(o)&&this._cacheKeysToIntegrities.get(o)!==r.integrity)throw new l("add-to-cache-list-conflicting-integrities",{url:n});this._cacheKeysToIntegrities.set(o,r.integrity)}if(this._urlsToCacheKeys.set(n,o),this._urlsToCacheModes.set(n,i),t.length>0){let c=`Workbox is precaching URLs without revision info: ${t.join(", ")}
+This is generally NOT safe. Learn more at https://bit.ly/wb-precache`;console.warn(c)}}}install(e){return L(e,async()=>{let t=new w;this.strategy.plugins.push(t);for(let[n,i]of this._urlsToCacheKeys){let c=this._cacheKeysToIntegrities.get(i),u=this._urlsToCacheModes.get(n),m=new Request(n,{integrity:c,cache:u,credentials:"same-origin"});await Promise.all(this.strategy.handleAll({params:{cacheKey:i},request:m,event:e}))}let{updatedURLs:r,notUpdatedURLs:o}=t;return{updatedURLs:r,notUpdatedURLs:o}})}activate(e){return L(e,async()=>{let t=await self.caches.open(this.strategy.cacheName),r=await t.keys(),o=new Set(this._urlsToCacheKeys.values()),n=[];for(let i of r)o.has(i.url)||(await t.delete(i),n.push(i.url));return{deletedURLs:n}})}getURLsToCacheKeys(){return this._urlsToCacheKeys}getCachedURLs(){return[...this._urlsToCacheKeys.keys()]}getCacheKeyForURL(e){let t=new URL(e,location.href);return this._urlsToCacheKeys.get(t.href)}getIntegrityForCacheKey(e){return this._cacheKeysToIntegrities.get(e)}async matchPrecache(e){let t=e instanceof Request?e.url:e,r=this.getCacheKeyForURL(t);if(r)return(await self.caches.open(this.strategy.cacheName)).match(r)}createHandlerBoundToURL(e){let t=this.getCacheKeyForURL(e);if(!t)throw new l("non-precached-url",{url:e});return r=>(r.request=new Request(e),r.params=Object.assign({cacheKey:t},r.params),this.strategy.handle(r))}};var d=self.registration.scope,F="journey-v1:"+d,x="journey-v2:"+d,M=a,T=new Map(M.map(s=>[d+s.url,s]));async function V(s,e){if(!s||s.status!==200||s.redirected)return!1;try{let t=await crypto.subtle.digest("SHA-256",await s.clone().arrayBuffer());return"sha256-"+btoa(String.fromCharCode(...new Uint8Array(t)))===e}catch{return!1}}var y=new N({cacheName:x,plugins:[{requestWillFetch({request:s}){let{revision:e,integrity:t}=T.get(s.url);return new Request(s.url+"?v="+e,{integrity:t,credentials:"same-origin",cache:"reload"})},async cachedResponseWillBeUsed({cachedResponse:s,request:e,event:t}){let r=new URL(e.url);r.search="";let{integrity:o}=T.get(r.href);if(await V(s,o))return s;if(t.type!=="install")return null;let n=r.href+"?content="+encodeURIComponent(o),i=await caches.match(n,{cacheName:F});return await V(i,o)?(await(await caches.open(x)).put(e,i.clone()),i):null}}]});y.addToCacheList(M);self.addEventListener("install",s=>{let e=caches.open(x).then(async t=>new Set((await t.keys()).map(r=>r.url)));s.waitUntil(e.then(async t=>{try{await y.install(s)}catch(r){let o=await caches.open(x);for(let n of y.getURLsToCacheKeys().values())t.has(n)||await o.delete(n);throw r}}))});self.addEventListener("activate",s=>{s.waitUntil(y.activate(s).then(()=>caches.delete(F)))});self.addEventListener("message",s=>{var e,t;((e=s.data)==null?void 0:e.type)!=="journey-activate"||!((t=s.source)!=null&&t.url.startsWith(d))||s.waitUntil((async()=>{(await self.clients.matchAll({type:"window",includeUncontrolled:!0})).some(n=>n.id!==s.source.id&&n.url.startsWith(d))?s.source.postMessage({type:"journey-busy"}):await self.skipWaiting()})())});self.addEventListener("fetch",s=>{var n;let e=s.request;if(e.method!=="GET"||!e.url.startsWith(d)||e.headers.has("range"))return;let t=new URL(e.url),r=t.search;if(t.search="",e.mode==="navigate"&&(t.href===d||t.href===d+"index.html"))t.href=d+"index.html";else if(r&&r!=="?v="+((n=T.get(t.href))==null?void 0:n.revision))return;let o=T.get(t.href);o&&s.respondWith(y.strategy.handle({event:s,request:new Request(t.href),params:{integrity:o.integrity}}).catch(i=>{if(e.mode==="navigate")return fetch(e);throw i}))});})();

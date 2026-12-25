@@ -291,13 +291,51 @@ html,body { background: #081e2a; overflow:hidden; overscroll-behavior:none; }
     timer,
     drawing = false,
     finished = false;
-  retry.onclick = () => location.reload();
+  const sw = window.isSecureContext && navigator.serviceWorker;
+  const repair = () => location.replace('./recover.html');
+  retry.onclick = () => sw?.controller && navigator.onLine !== false ? repair() : location.reload();
+
+  // An update may finish during play. Only request activation on startup or at a safe menu.
+  let registration, switching = false, atMenu = false;
+  function activate() {
+    if (switching || (finished && !atMenu) || !registration?.waiting) return;
+    switching = true;
+    registration.waiting.postMessage({ type: 'journey-activate' });
+  }
+  async function register() {
+    try {
+      registration = await sw.register('./journey-sw.js', { updateViaCache: 'none' });
+      const watch = () => {
+        const next = registration.installing;
+        next?.addEventListener('statechange', () => {
+          if (next.state === 'installed') activate();
+        });
+      };
+      registration.addEventListener('updatefound', watch);
+      watch();
+      activate();
+    } catch { /* Game is still usable with the HTTP cache. */ }
+  }
+  if (sw) {
+    sw.addEventListener('controllerchange', () => {
+      if (switching && (!finished || atMenu)) location.reload();
+    });
+    sw.addEventListener('message', (event) => {
+      if (event.data?.type === 'journey-busy') switching = false;
+    });
+    window.addEventListener('journey-menu', (event) => {
+      atMenu = event.detail;
+      if (atMenu) activate();
+    });
+    if (sw.controller) register();
+  }
   function showError() {
     if (finished) return;
     hint.textContent = percent.textContent === '96%'
       ? tr('客栈画面未能显示，请重试', 'Could not display the inn. Retry.')
       : tr('加载未完成，请重试', 'Loading incomplete. Retry.');
-    retry.textContent = tr('重新加载', 'Reload');
+    retry.textContent = sw?.controller && navigator.onLine !== false
+      ? tr('修复并重试', 'Repair and retry') : tr('重新加载', 'Reload');
     retry.hidden = false;
   }
   function update(value, message) {
@@ -307,7 +345,12 @@ html,body { background: #081e2a; overflow:hidden; overscroll-behavior:none; }
     percent.textContent = value + '%';
     bar.style.width = value + '%';
     meter.setAttribute('aria-valuenow', value);
-    if (!finished) timer = setTimeout(showError, value === 96 ? 8000 : 45000);
+    if (!finished) timer = setTimeout(() => {
+      if (finished) return;
+      if (value <= 50 && sw?.controller && navigator.onLine !== false &&
+          !new URL(location.href).searchParams.has('recovered')) repair();
+      else showError();
+    }, value === 96 ? 8000 : 45000);
   }
   // Measure completed bootstrap requests. Cocos takes over when the scene is initialized.
   function bootstrap(entries) {
@@ -351,14 +394,7 @@ html,body { background: #081e2a; overflow:hidden; overscroll-behavior:none; }
       return;
     }
     finished = true;
-    // Keep installation off the first paint and let Cocos start its chapter preloads first.
-    if (window.isSecureContext && 'serviceWorker' in navigator) {
-      setTimeout(() => {
-        navigator.serviceWorker
-          .register('./journey-sw.js', { updateViaCache: 'none' })
-          .catch(() => console.warn('Game cache unavailable. Using browser caching.'));
-      }, 1200);
-    }
+    if (sw && !sw.controller) setTimeout(register, 1200);
     window.removeEventListener('error', onError, true);
     update(100, tr('踏上西行路', 'Ready to travel'));
     // CSS fades over the new frame. Never depend on another animation callback to unlock input.
