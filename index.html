@@ -7,13 +7,13 @@
   <meta name="journey-mode" content="solo">
   <meta http-equiv="Content-Security-Policy" content="connect-src 'self' data: blob:"><!-- journey:preload --><link rel="preload" as="script" href="index.js">
 <link rel="preload" as="script" href="application.js">
-<link rel="preload" as="script" href="cocos-js/cc.js">
+<link rel="preload" as="script" href="cocos-js/cc.js?v=fe07b1794d27e0f9">
 <link rel="preload" as="image" crossorigin="anonymous" href="assets/resources/native/db/dbcf88bb-5faa-4c75-9433-914293fc223c.png">
 <link rel="preload" as="image" crossorigin="anonymous" href="assets/resources/native/9d/9d65dd69-f832-4676-8dc9-bc98df779b41.jpg"><!-- journey:preloaded -->
 
   <!--http://www.html5rocks.com/en/mobile/mobifying/-->
   <meta name="viewport"
-        content="width=device-width,user-scalable=no,initial-scale=1,minimum-scale=1,maximum-scale=1,minimal-ui=true"/>
+        content="width=device-width,user-scalable=no,initial-scale=1,minimum-scale=1,maximum-scale=1,minimal-ui=true,viewport-fit=cover"/>
 
   <!--https://developer.apple.com/library/safari/documentation/AppleApplications/Reference/SafariHTMLRef/Articles/MetaTags.html-->
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -102,7 +102,11 @@ canvas {
   --safe-left: env(safe-area-inset-left);
 }
 
-html,body { background: #081e2a; }
+html,body { background: #081e2a; overflow:hidden; overscroll-behavior:none; }
+@media (orientation:landscape) {
+  body { height:100vh; height:100dvh; }
+  #GameDiv, #GameCanvas { touch-action:none; -webkit-touch-callout:none; }
+}
 #journey-loader {
   position:fixed; inset:0; z-index:2147483600; overflow:hidden;
   display:grid; place-items:center; color:#ffedb4; text-align:center;
@@ -290,7 +294,9 @@ html,body { background: #081e2a; }
   retry.onclick = () => location.reload();
   function showError() {
     if (finished) return;
-    hint.textContent = tr('加载未完成，请检查网络', 'Check your connection');
+    hint.textContent = percent.textContent === '96%'
+      ? tr('客栈画面未能显示，请重试', 'Could not display the inn. Retry.')
+      : tr('加载未完成，请重试', 'Loading incomplete. Retry.');
     retry.textContent = tr('重新加载', 'Reload');
     retry.hidden = false;
   }
@@ -301,7 +307,7 @@ html,body { background: #081e2a; }
     percent.textContent = value + '%';
     bar.style.width = value + '%';
     meter.setAttribute('aria-valuenow', value);
-    if (!finished) timer = setTimeout(showError, 45000);
+    if (!finished) timer = setTimeout(showError, value === 96 ? 8000 : 45000);
   }
   // Measure completed bootstrap requests. Cocos takes over when the scene is initialized.
   function bootstrap(entries) {
@@ -355,13 +361,9 @@ html,body { background: #081e2a; }
     }
     window.removeEventListener('error', onError, true);
     update(100, tr('踏上西行路', 'Ready to travel'));
-    // The canvas has drawn. Present that frame before revealing it.
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        panel.classList.add('finishing');
-        setTimeout(() => panel.remove(), 360);
-      }),
-    );
+    // CSS fades over the new frame. Never depend on another animation callback to unlock input.
+    panel.classList.add('finishing');
+    setTimeout(() => panel.remove(), 360);
   });
 })();
 </script><!-- journey:end -->
@@ -381,7 +383,7 @@ html,body { background: #081e2a; }
 <script src="src/system.bundle.js" charset="utf-8"> </script>
 
 <!-- Import map -->
-<script src="src/import-map.json" type="systemjs-importmap" charset="utf-8"> </script>
+<script src="src/import-map.json?v=320f7c8f6478786c" type="systemjs-importmap" charset="utf-8"> </script>
 
 <script>
     System.import('./index.js').catch(function(err) { console.error(err); })

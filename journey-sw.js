@@ -5,7 +5,7 @@ const latest = scope + '?release';
 const binding = (id) => scope + '?client=' + encodeURIComponent(id);
 const key = (path, hash) => scope + path + '?content=' + encodeURIComponent(hash);
 const allowed =
-  /^(?:index\.html|(?:index|application)\.js|style\.css|(?:assets|src|cocos-js)\/[\w@./-]+\.(?:js|json|bin|wasm|jpg|png))$/;
+  /^(?:index\.html|(?:index|application)\.js|style\.css|(?:assets|src|cocos-js)\/[\w@./-]+\.(?:js|json|bin|wasm|jpg|png|mp3))$/;
 const pinned = new Map();
 
 async function read(cache, url) {
@@ -134,7 +134,8 @@ self.addEventListener('fetch', (event) => {
     const page = cache.then((c) => navigate(event, c, update));
     event.respondWith(page.catch(() => fetch(request)));
     event.waitUntil(update.catch(() => {}));
-  } else if (!url.search && allowed.test(path)) {
+  } else if (allowed.test(path) && (!url.search ||
+    ((path === 'cocos-js/cc.js' || path === 'src/import-map.json') && /^\?v=[a-f0-9]{16}$/.test(url.search)))) {
     event.respondWith(asset(event, path));
   }
 });
