@@ -36,10 +36,323 @@
   <!--<link rel="apple-touch-icon" href=".png" />-->
   <!--<link rel="apple-touch-icon-precomposed" href=".png" />-->
 
-  <link rel="stylesheet" type="text/css" href="style.css"/>
+  <style id="journey-style">html {
+  -ms-touch-action: none;
+}
+
+body, canvas, div {
+  display: block;
+  outline: none;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+
+  user-select: none;
+  -moz-user-select: none;
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  -khtml-user-select: none;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+}
+
+/* Remove spin of input type number */
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+    /* display: none; <- Crashes Chrome on hover */
+    -webkit-appearance: none;
+    margin: 0; /* <-- Apparently some margin are still there even though it's hidden */
+}
+
+body {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  margin: 0;
+
+  cursor: default;
+  color: #888;
+  background-color: #333;
+
+  text-align: center;
+  font-family: Helvetica, Verdana, Arial, sans-serif;
+
+  display: flex;
+  flex-direction: column;
+}
+
+canvas {
+  background-color: rgba(0, 0, 0, 0);
+}
+
+#GameDiv, #Cocos3dGameContainer, #GameCanvas {
+  width: 100%;
+  height: 100%;
+}
+
+:root {
+  --safe-top: env(safe-area-inset-top);
+  --safe-right: env(safe-area-inset-right);
+  --safe-bottom: env(safe-area-inset-bottom);
+  --safe-left: env(safe-area-inset-left);
+}
+
+html,body { background: #081e2a; }
+#journey-loader {
+  position:fixed; inset:0; z-index:2147483600; overflow:hidden;
+  display:grid; place-items:center; color:#ffedb4; text-align:center;
+  background:radial-gradient(ellipse at 50% 38%,#22566a 0%,transparent 61%),
+             linear-gradient(180deg,#071927 0%, #184359 48%,#bb8056 80%,#122b39 100%);
+  transition:opacity .32s ease-out; touch-action:none;
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+#journey-loader.finishing {opacity:0; pointer-events:none}
+#journey-loader .landscape {position:absolute; inset:0; width:100%; height:100%}
+#journey-loader .scroll {
+  position:relative; width:min(76vw,68vh); margin-top:-3vh;
+  display:flex; flex-direction:column; align-items:center;
+}
+#journey-loader .moon {
+  display:block; width:100%; height:auto;
+  filter:drop-shadow(0 0 2.7vh #ffb64c38);
+}
+#journey-loader .pilgrim {animation:journey-flight 3.4s ease-in-out infinite}
+@keyframes journey-flight {50% {transform:translate(0,-6px)}}
+#journey-loader h1 {
+  font-family:"Kaiti SC","STKaiti","KaiTi","Songti SC","Noto Serif CJK SC",serif;
+  font-size:min(13.7vw,10.5vh); line-height:1.22; font-weight:900;
+  margin:1.5vh 0 .6vh; padding-left:.18em; letter-spacing:.18em;
+  color:#ffdc8b; text-shadow:0 .045em #a9522b, 0 .09em #0b2132, 0 .1em .36em #001825;
+}
+#journey-loader .caption {
+  font:600 min(2.9vw,1.8vh)/1.6 Georgia,serif;
+  color:#ffe0a1; padding-left:.32em; letter-spacing:.32em;
+  text-shadow:0 1px 4px #061824; white-space:nowrap;
+}
+#journey-loader .meter {
+  width:94%; height:max(6px,1.1vh); padding:3px;
+  position:relative; margin:7.2vh 0 0; background:#092330; border-radius:12px;
+  border:1px solid #dbaf62; box-shadow:0 2px 13px #06212a70;
+}
+#journey-loader .meter:before,#journey-loader .meter:after {
+  content:''; position:absolute; top:50%; width:1.45vh; height:1.45vh;
+  transform:translateY(-50%) rotate(45deg); background:#f8c671;
+  border:2px solid #112d3a; box-shadow:0 0 0 1px #daab64;
+}
+#journey-loader .meter:before {left:-1.35vh}
+#journey-loader .meter:after {right:-1.35vh}
+#journey-loader .fill {
+  background:linear-gradient(90deg,#d67536,#ffbf55 65%,#fff7c2);
+  width:0; height:100%; border-radius:10px; box-shadow:0 0 12px #efa849ad;
+  transition:width .2s ease-out;
+}
+#journey-loader .status {
+  box-sizing:border-box; display:flex; align-items:center; justify-content:space-between;
+  width:94%; margin-top:1.6vh; color:#fff4d9; font-size:clamp(13px,2.55vh,23px);
+  letter-spacing:.045em; text-shadow:0 1px 4px #041a26,0 1px 9px #001621;
+}
+#journey-loader b {color:#ffdd8d; font-variant-numeric:tabular-nums}
+#journey-loader button {
+  position:absolute; top:104%; background:#ffda87; color:#142531;
+  border:1px solid #fff0b6; border-radius:9px; padding:.55em 2em; font-size:16px; cursor:pointer;
+}
+@media (max-aspect-ratio:1/1) {
+  #journey-loader .landscape {width:140%;left:-20%}
+  #journey-loader .scroll {margin-top:-12vh}
+  #journey-loader .meter {margin-top:5vh}
+  #journey-loader .status {font-size:15px}
+}
+@media (prefers-reduced-motion:reduce) {
+  #journey-loader, #journey-loader .fill {transition:none}
+  #journey-loader .pilgrim {animation:none}
+}
+</style>
 
 </head>
 <body>
+<!-- journey:start --><div id="journey-loader" aria-label="西游突围 · Westward Survivors">
+  <svg class="landscape" aria-hidden="true" viewBox="0 0 1600 900" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="mist" x2="0" y2="1">
+        <stop stop-color="#184656"/><stop offset=".58" stop-color="#36707a"/><stop offset="1" stop-color="#c98c56"/>
+      </linearGradient>
+      <linearGradient id="cliff" x2=".15" y2="1">
+        <stop stop-color="#0d3646"/><stop offset="1" stop-color="#061821"/>
+      </linearGradient>
+      <pattern id="stars" width="353" height="221" patternUnits="userSpaceOnUse" fill="#ffde97">
+        <circle cx="72" cy="28" r="1.2"/><circle cx="223" cy="180" r="1"/><circle cx="155" cy="80" r="1.5"/>
+        <circle cx="21" cy="178" r="1"/><circle cx="145" cy="201" r=".8"/><circle cx="315" cy="125" r=".9"/>
+      </pattern>
+      <g id="pagoda">
+        <path fill="#092333" d="M-22 0h44l-4-144-18-40-18 40Z"/>
+        <g id="eave">
+          <path fill="#ffbe69" d="M-15-11h30V0h-30z"/>
+          <path stroke="#0a2433" stroke-width="4" d="M-10 0v-11M-3 0v-11M3 0v-11M10 0v-11"/>
+          <path fill="#081e2c" d="M-44-21Q-31-9 0-34Q31-9 44-21L39-13Q0-8-39-13Z"/>
+          <path d="M-44-21Q-31-9 0-34Q31-9 44-21" stroke="#efbb78" stroke-width="1.4" fill="none"/>
+        </g>
+        <use href="#eave" transform="translate(0 -30) scale(.93 1)"/>
+        <use href="#eave" transform="translate(0 -60) scale(.84 1)"/>
+        <use href="#eave" transform="translate(0 -90) scale(.76 1)"/>
+        <use href="#eave" transform="translate(0 -120) scale(.7 1)"/>
+        <path stroke="#081e2c" stroke-width="4" d="M0-150v-42"/>
+        <circle cy="-193" r="3" fill="#ffd67a"/>
+      </g>
+      <path id="pine" d="M0 0v-37l-6 16 3 1-7 8h5L-14-4l12-2v6Z M0 0v-37l6 16-3 1 7 8H5l9 8-12-2v6Z"/>
+      <path id="swirl" d="M0 35h139c30 0 28-29 10-29-15 0-15 16-5 16h30c0-31 49-28 49 1h37c20 0 22-19 9-19-8 0-9 10-2 10h48M45 46h168c22 0 21 13 39 13h85" fill="none" stroke="#ffe5a3" stroke-linecap="round" stroke-width="2"/>
+    </defs>
+    <path fill="url(#stars)" d="M0 0h1600v800H0z" opacity=".52"/>
+    <g opacity=".34">
+      <use href="#swirl" transform="translate(-30 225) scale(1.14)"/>
+      <use href="#swirl" transform="translate(1720 138) scale(-1.45 1.35)"/>
+      <use href="#swirl" transform="translate(1250 374) scale(-.7 .65)"/>
+    </g>
+    <path fill="url(#mist)" opacity=".64" d="M0 474l150-54 69 81 41-31 101 80 103 36 36 65 250 111 286-130 95-120 36 6 49-76 52 67 58 24 162-188 112 45v510H0Z"/>
+    <path fill="#14404f" d="M0 452l56-49 47 5 33 80 58 33 79 134 95 38 54 58 498 105 178-125 101-57 122-131 24-66 30 2 96-178 50 50 3 56 39 66 37-69v496H0Z"/>
+    <path fill="#508287" opacity=".42" d="M0 540l622 163-292-28 149 37-479-13ZM1600 510l-454 150 258-38-360 131 556-73Z"/>
+    <use href="#pagoda" transform="translate(269 558) scale(1.16)"/>
+    <path fill="url(#cliff)" d="M0 561l74 4 52 32 60-53 38 3 32-11 59 4 29 22 25 110 36 16 39 78 214 62 180 29 189-87 118-24 50-35 73-22 44-82 40-6 15-27 42 6 15-28 56-8 77-91 43-1v448H0Z"/>
+    <g fill="#082630">
+      <use href="#pine" transform="translate(184 563) scale(2.4)"/><use href="#pine" transform="translate(338 587) scale(1.8)"/>
+      <use href="#pine" transform="translate(1366 613) scale(2.2)"/><use href="#pine" transform="translate(1416 558) scale(1.3)"/><use href="#pine" transform="translate(1481 555) scale(3.2)"/>
+    </g>
+    <path fill="#061925" d="M0 640Q240 560 472 824L619 900H0ZM1600 634q-165-11-388 171l-233 95h621Z"/>
+    <g opacity=".22"><use href="#swirl" transform="translate(-200 749) scale(1.9 1.5)"/><use href="#swirl" transform="translate(1750 718) scale(-1.6 1.36)"/></g>
+  </svg>
+  <div class="scroll">
+    <svg class="moon" aria-hidden="true" viewBox="0 0 500 290" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="light" x2=".1" y2="1">
+          <stop stop-color="#fff6cb"/><stop offset=".54" stop-color="#ffdc86"/><stop offset="1" stop-color="#ec9052"/>
+        </linearGradient>
+      </defs>
+      <g fill="none" stroke="#e9bf73">
+        <circle cx="250" cy="140" r="130" opacity=".68"/>
+        <circle cx="250" cy="140" r="138" stroke-dasharray="1 12" stroke-linecap="round" stroke-width="2" opacity=".7"/>
+      </g>
+      <circle cx="250" cy="140" r="122" fill="url(#light)"/>
+      <path d="M46 114h130q20 0 20-13c0-11-14-13-17-4M303 72h99m-28 8h60M53 125h105" stroke="#fff1bc" stroke-width="3" fill="none" opacity=".76"/>
+      <g class="pilgrim">
+        <path fill="#102738" d="M244 200q-50-1-76-46c14 28-12 31-20 15-4-10 4-21 16-16-9-11-28 2-20 19 8 18 31 13 33-1q25 37 67 37"/>
+        <path stroke="#76362a" stroke-width="8" stroke-linecap="round" d="m184 232 139-127"/>
+        <path stroke="#ffba50" stroke-width="8" stroke-linecap="round" d="m184 232 20-18m100-92 19-17"/>
+        <path fill="#102738" d="M255 137q-23-25-17-43l-7-10 19 1-1-14 13 9 12-16 1 14q23-3 30 15l15 6-17 6-2 6 8 9-13 4q-5 13-22 12l-9 9 20 14 15-28q-2-12 9-13 10 3 4 13l-9 6q-6 34-20 40l-19-11-4 12 28 5q15 3 6 17l-10 12 16-1q7 6-4 9l-32 1-1-8 11-18-32 3-13 17-23 5-4-7 9-3 7-16-20-16 12-3 14-17-15 3-16 23q-13 7-14-6l20-30 26-7z"/>
+        <path fill="#db4929" d="M271 132q-36 7-59-13t-62-3l-41-8q22 29 54 24t55 8l-36 5q20 9 39 5l19-6 20 4Z"/>
+        <path stroke="#eda644" stroke-width="5" d="m239 99 61-6m-74 81 33 5" fill="none"/>
+        <path d="m284 106 11-2-6 5Z" fill="#ffe291"/>
+        <path d="M53 246h102q4-15 26-12 15-24 44-9 15-18 45-8 22-19 44 2 24-5 29 13h56c37 0 34-28 19-29-16-1-14 18-2 14" fill="none" stroke="#ffda83" stroke-linecap="round" stroke-width="4"/>
+        <path fill="#ffda83" d="M90 243h263q-11 16-43 12-11 20-39 9-20 19-50 1l-34 5 15-11-24-3Z"/>
+        <path d="M100 260h68m164-10h75m-53 9h31" stroke="#f3bf72" stroke-linecap="round" stroke-width="3"/>
+      </g>
+    </svg>
+    <h1>西游突围</h1>
+    <div class="caption">WESTWARD SURVIVORS</div>
+    <div class="meter" role="progressbar" aria-label="加载进度 · Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="fill"></div>
+    </div>
+    <div class="status"><span class="hint" aria-live="polite">整装待发</span><b>0%</b></div>
+    <button type="button" hidden>重新加载</button>
+  </div>
+</div>
+
+<script>(() => {
+  const panel = document.getElementById('journey-loader');
+  const meter = panel.querySelector('.meter');
+  const bar = panel.querySelector('.fill');
+  const percent = panel.querySelector('b');
+  const hint = panel.querySelector('.hint');
+  const retry = panel.querySelector('button');
+  let english = !/^zh/i.test(navigator.language);
+  try {
+    const lang = JSON.parse(localStorage.getItem('xiyou.profiles'))?.lang;
+    if (lang === 0 || lang === 1) english = lang === 1;
+  } catch {} // Storage may be unavailable in a private browsing context.
+  const tr = (cn, en) => (english ? en : cn);
+  const startup = [
+    'src/polyfills.bundle.js',
+    'src/system.bundle.js',
+    'index.js',
+    'application.js',
+    'cocos-js/cc.js',
+    'src/settings.json',
+    'assets/main/index.js',
+  ];
+  const pending = new Set(startup.map((path) => new URL(path, document.baseURI).pathname));
+  let observer,
+    timer,
+    drawing = false,
+    finished = false;
+  retry.onclick = () => location.reload();
+  function showError() {
+    if (finished) return;
+    hint.textContent = tr('加载未完成，请检查网络', 'Check your connection');
+    retry.textContent = tr('重新加载', 'Reload');
+    retry.hidden = false;
+  }
+  function update(value, message) {
+    clearTimeout(timer);
+    retry.hidden = true;
+    hint.textContent = message;
+    percent.textContent = value + '%';
+    bar.style.width = value + '%';
+    meter.setAttribute('aria-valuenow', value);
+    if (!finished) timer = setTimeout(showError, 45000);
+  }
+  // Measure completed bootstrap requests. Cocos takes over when the scene is initialized.
+  function bootstrap(entries) {
+    if (drawing) return;
+    const before = pending.size;
+    for (const entry of entries) {
+      if (entry.responseStatus >= 400) continue;
+      pending.delete(new URL(entry.name, document.baseURI).pathname);
+    }
+    if (entries.length && pending.size === before) return;
+    const count = startup.length - pending.size;
+    update(
+      Math.round((50 * count) / startup.length),
+      count < 5 ? tr('唤醒筋斗云', 'Waking the cloud') : tr('展开西行画卷', 'Opening the scroll'),
+    );
+  }
+  bootstrap([]);
+  if (typeof PerformanceObserver === 'function') {
+    try {
+      observer = new PerformanceObserver((list) => bootstrap(list.getEntries()));
+      observer.observe({ type: 'resource', buffered: true });
+    } catch {} // Scene callbacks also work without Resource Timing support.
+  }
+  function onError(event) {
+    if (event.target instanceof HTMLScriptElement || event.error) showError();
+  }
+  window.addEventListener('error', onError, true);
+  panel.addEventListener('journey-progress', ({ detail }) => {
+    if (finished) return;
+    drawing = true;
+    observer?.disconnect();
+    english = detail.lang === 1;
+    const { loaded, total, failed, ready } = detail;
+    if (failed) return showError();
+    if (!ready) {
+      const stage =
+        loaded === total
+          ? tr('绘制取经客栈', 'Preparing the inn')
+          : tr('加载人物与山河', 'Loading artwork') + '  ' + loaded + '/' + total;
+      update(50 + Math.round((46 * loaded) / total), stage);
+      return;
+    }
+    finished = true;
+    window.removeEventListener('error', onError, true);
+    update(100, tr('踏上西行路', 'Ready to travel'));
+    // The canvas has drawn. Present that frame before revealing it.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        panel.classList.add('finishing');
+        setTimeout(() => panel.remove(), 360);
+      }),
+    );
+  });
+})();
+</script><!-- journey:end -->
   <div id="GameDiv" cc_exact_fit_screen="true">
       <div id="Cocos3dGameContainer">
         <canvas id="GameCanvas" oncontextmenu="event.preventDefault()" tabindex="99"></canvas>
