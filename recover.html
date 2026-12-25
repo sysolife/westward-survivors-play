@@ -24,6 +24,11 @@
 #journey-tools .erase{color:#ffb6a5;border-color:#a45f53}
 #journey-tools .danger{background:#ac4537;color:#fff;border-color:#e27661}
 #journey-tools button:disabled{opacity:.5}
+#GameDiv #journey-tools{right:calc(var(--safe-right,0px) + 10px);bottom:calc(var(--safe-bottom,0px) + 6px)}
+#GameDiv #journey-tools .sheet{width:min(90vmax,380px);max-height:90vmin}
+@media (max-width:540px),(max-height:540px){
+  #GameDiv #journey-tools .open{min-height:32px;padding:4px 12px;font-size:12px}
+}
 </style>
 <aside id="journey-tools">
   <button class="open" aria-haspopup="dialog">资源与存档</button>
@@ -328,6 +333,8 @@
     if (sw && !sw.controller) setTimeout(register, 1200);
     window.removeEventListener('error', onError, true);
     update(100, tr('踏上西行路', 'Ready to travel'));
+    // Attach the controls to the same rotating frame as the canvas once loading ends.
+    if (tools) document.getElementById('GameDiv')?.appendChild(tools);
     // CSS fades over the new frame. Never depend on another animation callback to unlock input.
     panel.classList.add('finishing');
     setTimeout(() => panel.remove(), 360);
