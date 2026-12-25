@@ -345,6 +345,14 @@ html,body { background: #081e2a; }
       return;
     }
     finished = true;
+    // Keep installation off the first paint and let Cocos start its chapter preloads first.
+    if (window.isSecureContext && 'serviceWorker' in navigator) {
+      setTimeout(() => {
+        navigator.serviceWorker
+          .register('./journey-sw.js', { updateViaCache: 'none' })
+          .catch(() => console.warn('Game cache unavailable. Using browser caching.'));
+      }, 1200);
+    }
     window.removeEventListener('error', onError, true);
     update(100, tr('踏上西行路', 'Ready to travel'));
     // The canvas has drawn. Present that frame before revealing it.
