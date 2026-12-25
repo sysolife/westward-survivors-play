@@ -5,7 +5,11 @@
 
   <title>西游突围 · 单机版 | Westward Survivors</title>
   <meta name="journey-mode" content="solo">
-  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' data: blob:">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' data: blob:"><!-- journey:preload --><link rel="preload" as="script" href="index.js">
+<link rel="preload" as="script" href="application.js">
+<link rel="preload" as="script" href="cocos-js/cc.js">
+<link rel="preload" as="image" crossorigin="anonymous" href="assets/resources/native/db/dbcf88bb-5faa-4c75-9433-914293fc223c.png">
+<link rel="preload" as="image" crossorigin="anonymous" href="assets/resources/native/9d/9d65dd69-f832-4676-8dc9-bc98df779b41.jpg"><!-- journey:preloaded -->
 
   <!--http://www.html5rocks.com/en/mobile/mobifying/-->
   <meta name="viewport"
@@ -336,7 +340,7 @@ html,body { background: #081e2a; }
       const stage =
         loaded === total
           ? tr('绘制取经客栈', 'Preparing the inn')
-          : tr('加载人物与山河', 'Loading artwork') + '  ' + loaded + '/' + total;
+          : tr('加载行者与客栈', 'Loading pilgrims and inn') + '  ' + loaded + '/' + total;
       update(50 + Math.round((46 * loaded) / total), stage);
       return;
     }
