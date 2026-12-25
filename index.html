@@ -107,18 +107,38 @@ body { height:100vh; height:100dvh; }
 #GameDiv, #GameCanvas { touch-action:none; -webkit-touch-callout:none; }
 /* A rotated frame in normal flow keeps body.scrollHeight at the old portrait
    height. Cocos on Android interprets that overflow as a virtual keyboard. */
-#GameDiv { position:fixed; top:0; left:0; }
-/* Cocos rotates the mobile frame clockwise in a portrait browser. */
-@media (orientation:portrait) {
+/* The loader and controls live in GameDiv from first paint. Cocos takes over
+   this same transform with inline styles once it initializes touch input. */
+#GameDiv {
+  position:fixed; top:0; left:0; transform-origin:0 0; transform:rotate(0deg);
+  --frame-w:100vw; --frame-h:100vh;
+  width:var(--frame-w); height:var(--frame-h);
+}
+@supports (height:100dvh) {
+  #GameDiv { --frame-h:100dvh; }
+}
+@media (orientation:portrait) and (any-pointer:coarse) {
   :root {
     --safe-left:env(safe-area-inset-top, 0px);
     --safe-right:env(safe-area-inset-bottom, 0px);
     --safe-top:env(safe-area-inset-right, 0px);
     --safe-bottom:env(safe-area-inset-left, 0px);
   }
+  #GameDiv {
+    --frame-w:100vh; --frame-h:100vw;
+    margin-left:100vw; transform:rotate(90deg);
+  }
+  @supports (height:100dvh) {
+    #GameDiv { --frame-w:100dvh; }
+  }
 }
 #journey-loader {
-  position:fixed; inset:0; z-index:2147483600; overflow:hidden;
+  /* One percent of the same safe 670 by 390 layout used in mobileLayout. */
+  --side:max(var(--safe-left,0px),var(--safe-right,0px));
+  --u:min(calc((var(--frame-w) - 2 * var(--side)) * 39 / 6700),
+          calc((var(--frame-h) - var(--safe-top,0px) - var(--safe-bottom,0px)) / 100));
+  position:absolute; inset:0; z-index:2147483600; overflow:hidden;
+  padding:var(--safe-top,0px) var(--side) var(--safe-bottom,0px);
   display:grid; place-items:center; color:#ffedb4; text-align:center;
   background:radial-gradient(ellipse at 50% 38%,#22566a 0%,transparent 61%),
              linear-gradient(180deg,#071927 0%, #184359 48%,#bb8056 80%,#122b39 100%);
@@ -128,38 +148,38 @@ body { height:100vh; height:100dvh; }
 #journey-loader.finishing {opacity:0; pointer-events:none}
 #journey-loader .landscape {position:absolute; inset:0; width:100%; height:100%}
 #journey-loader .scroll {
-  position:relative; width:min(76vw,68vh); margin-top:-3vh;
+  position:relative; width:calc(68 * var(--u));
   display:flex; flex-direction:column; align-items:center;
 }
 #journey-loader .moon {
   display:block; width:100%; height:auto;
-  filter:drop-shadow(0 0 2.7vh #ffb64c38);
+  filter:drop-shadow(0 0 calc(2.7 * var(--u)) #ffb64c38);
 }
 #journey-loader .pilgrim {animation:journey-flight 3.4s ease-in-out infinite}
 @keyframes journey-flight {50% {transform:translate(0,-6px)}}
 #journey-loader h1 {
   font-family:"Kaiti SC","STKaiti","KaiTi","Songti SC","Noto Serif CJK SC",serif;
-  font-size:min(13.7vw,10.5vh); line-height:1.22; font-weight:900;
-  margin:1.5vh 0 .6vh; padding-left:.18em; letter-spacing:.18em;
+  font-size:calc(10.5 * var(--u)); line-height:1.22; font-weight:900;
+  margin:calc(1.5 * var(--u)) 0 calc(.6 * var(--u)); padding-left:.18em; letter-spacing:.18em;
   color:#ffdc8b; text-shadow:0 .045em #a9522b, 0 .09em #0b2132, 0 .1em .36em #001825;
 }
 #journey-loader .caption {
-  font:600 min(2.9vw,1.8vh)/1.6 Georgia,serif;
+  font:600 max(8px,calc(1.8 * var(--u)))/1.6 Georgia,serif;
   color:#ffe0a1; padding-left:.32em; letter-spacing:.32em;
   text-shadow:0 1px 4px #061824; white-space:nowrap;
 }
 #journey-loader .meter {
-  width:94%; height:max(6px,1.1vh); padding:3px;
-  position:relative; margin:7.2vh 0 0; background:#092330; border-radius:12px;
+  width:max(94%,min(280px,120vmin)); height:max(6px,calc(1.1 * var(--u))); padding:3px;
+  position:relative; margin:calc(5.2 * var(--u)) 0 0; background:#092330; border-radius:12px;
   border:1px solid #dbaf62; box-shadow:0 2px 13px #06212a70;
 }
 #journey-loader .meter:before,#journey-loader .meter:after {
-  content:''; position:absolute; top:50%; width:1.45vh; height:1.45vh;
+  content:''; position:absolute; top:50%; width:calc(1.45 * var(--u)); height:calc(1.45 * var(--u));
   transform:translateY(-50%) rotate(45deg); background:#f8c671;
   border:2px solid #112d3a; box-shadow:0 0 0 1px #daab64;
 }
-#journey-loader .meter:before {left:-1.35vh}
-#journey-loader .meter:after {right:-1.35vh}
+#journey-loader .meter:before {left:calc(-1.35 * var(--u))}
+#journey-loader .meter:after {right:calc(-1.35 * var(--u))}
 #journey-loader .fill {
   background:linear-gradient(90deg,#d67536,#ffbf55 65%,#fff7c2);
   width:0; height:100%; border-radius:10px; box-shadow:0 0 12px #efa849ad;
@@ -167,19 +187,13 @@ body { height:100vh; height:100dvh; }
 }
 #journey-loader .status {
   box-sizing:border-box; display:flex; align-items:center; justify-content:space-between;
-  width:94%; margin-top:1.6vh; color:#fff4d9; font-size:clamp(13px,2.55vh,23px);
+  width:max(94%,min(280px,120vmin)); gap:6px; margin-top:calc(1.6 * var(--u)); color:#fff4d9; font-size:clamp(12px,calc(2.55 * var(--u)),23px);
   letter-spacing:.045em; text-shadow:0 1px 4px #041a26,0 1px 9px #001621;
 }
 #journey-loader b {color:#ffdd8d; font-variant-numeric:tabular-nums}
 #journey-loader button {
-  position:absolute; top:104%; background:#ffda87; color:#142531;
-  border:1px solid #fff0b6; border-radius:9px; padding:.55em 2em; font-size:16px; cursor:pointer;
-}
-@media (max-aspect-ratio:1/1) {
-  #journey-loader .landscape {width:140%;left:-20%}
-  #journey-loader .scroll {margin-top:-12vh}
-  #journey-loader .meter {margin-top:5vh}
-  #journey-loader .status {font-size:15px}
+  margin-top:calc(2 * var(--u)); background:#ffda87; color:#142531;
+  border:1px solid #fff0b6; border-radius:9px; padding:.45em 1.5em; font-size:clamp(13px,4vmin,16px); cursor:pointer;
 }
 @media (prefers-reduced-motion:reduce) {
   #journey-loader, #journey-loader .fill {transition:none}
@@ -189,6 +203,7 @@ body { height:100vh; height:100dvh; }
 
 </head>
 <body>
+  <div id="GameDiv" cc_exact_fit_screen="true">
 <!-- journey:start --><style>
 #journey-tools{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:2147483610;font:14px/1.5 -apple-system,"PingFang SC",sans-serif;color:#fff4d9}
 #journey-tools[hidden],#journey-tools [hidden]{display:none!important}
@@ -225,7 +240,7 @@ body { height:100vh; height:100dvh; }
   </div>
 </aside>
 <div id="journey-loader" aria-label="西游突围 · Westward Survivors">
-  <svg class="landscape" aria-hidden="true" viewBox="0 0 1600 900" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+  <svg class="landscape" aria-hidden="true" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="mist" x2="0" y2="1">
         <stop stop-color="#184656"/><stop offset=".58" stop-color="#36707a"/><stop offset="1" stop-color="#c98c56"/>
@@ -591,15 +606,12 @@ body { height:100vh; height:100dvh; }
     if (sw && !sw.controller) setTimeout(register, 1200);
     window.removeEventListener('error', onError, true);
     update(100, tr('踏上西行路', 'Ready to travel'));
-    // Attach the controls to the same rotating frame as the canvas once loading ends.
-    if (tools) document.getElementById('GameDiv')?.appendChild(tools);
     // CSS fades over the new frame. Never depend on another animation callback to unlock input.
     panel.classList.add('finishing');
     setTimeout(() => panel.remove(), 360);
   });
 })();
 </script><!-- journey:end -->
-  <div id="GameDiv" cc_exact_fit_screen="true">
       <div id="Cocos3dGameContainer">
         <canvas id="GameCanvas" oncontextmenu="event.preventDefault()" tabindex="99"></canvas>
       </div>

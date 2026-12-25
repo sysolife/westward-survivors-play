@@ -333,8 +333,6 @@
     if (sw && !sw.controller) setTimeout(register, 1200);
     window.removeEventListener('error', onError, true);
     update(100, tr('踏上西行路', 'Ready to travel'));
-    // Attach the controls to the same rotating frame as the canvas once loading ends.
-    if (tools) document.getElementById('GameDiv')?.appendChild(tools);
     // CSS fades over the new frame. Never depend on another animation callback to unlock input.
     panel.classList.add('finishing');
     setTimeout(() => panel.remove(), 360);
