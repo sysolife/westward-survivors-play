@@ -10,46 +10,328 @@
   button{background:#ffda87;color:#142531;border:0;border-radius:9px;font:inherit;padding:.5em 2em}
   small{color:#97e9ca}
 </style>
-<main>
+<style>
+#journey-tools{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:2147483610;font:14px/1.5 -apple-system,"PingFang SC",sans-serif;color:#fff4d9}
+#journey-tools[hidden],#journey-tools [hidden]{display:none!important}
+#journey-tools button{font:inherit;color:inherit;cursor:pointer;min-height:42px;padding:8px 16px;border-radius:12px;background:#173c46;border:1px solid #507875;touch-action:manipulation}
+#journey-tools .open{background:#081e2ad9;color:#ffdc8b;border-color:#c39a59a6;border-radius:24px}
+#journey-tools .shade{position:fixed;inset:0;background:#041521db;display:grid;place-items:center}
+#journey-tools .sheet{box-sizing:border-box;width:min(90vw,380px);max-height:90vh;overflow:auto;padding:20px;background:#102d38;border:1px solid #c39a59;border-radius:18px;box-shadow:0 10px 36px #04152188;text-align:left}
+#journey-tools h2{font-size:21px;color:#ffdc8b;margin:0 0 8px}
+#journey-tools p{margin:0 0 16px;white-space:normal}
+#journey-tools .actions{display:grid;gap:9px}
+#journey-tools .cache,#journey-tools .confirm{color:#102d38;background:#ffda87;font-weight:600}
+#journey-tools .erase{color:#ffb6a5;border-color:#a45f53}
+#journey-tools .danger{background:#ac4537;color:#fff;border-color:#e27661}
+#journey-tools button:disabled{opacity:.5}
+</style>
+<aside id="journey-tools">
+  <button class="open" aria-haspopup="dialog">资源与存档</button>
+  <div class="shade" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="journey-tools-title">
+      <h2 id="journey-tools-title"></h2>
+      <p aria-live="polite"></p>
+      <div class="actions">
+        <button class="cache"></button>
+        <button class="erase"></button>
+        <button class="confirm" hidden></button>
+        <button class="cancel"></button>
+      </div>
+    </section>
+  </div>
+</aside>
+<main id="journey-loader" data-repair="true">
   <h1>西游突围</h1>
-  <p role="status">正在检查游戏更新…</p>
+  <p class="hint" role="status">正在检查游戏更新…</p>
   <p><small>只更新游戏文件，保留本机角色和进度。</small></p>
   <button hidden>重试</button>
 </main>
-<script>
-  // This standalone URL is outside both generations of game resource caches.
-  const statusLine = document.querySelector('p');
-  const button = document.querySelector('button');
-  const sw = navigator.serviceWorker;
-  const home = () => location.replace('./?recovered=1');
-  button.onclick = () => location.reload();
-  function failed(message) {
-    statusLine.textContent = message;
-    button.hidden = false;
+<script>(() => {
+  const panel = document.getElementById('journey-loader');
+  const meter = panel.querySelector('.meter');
+  const bar = panel.querySelector('.fill');
+  const percent = panel.querySelector('b');
+  const hint = panel.querySelector('.hint');
+  const retry = panel.querySelector('button');
+  let english = !/^zh/i.test(navigator.language);
+  try {
+    const lang = JSON.parse(localStorage.getItem('xiyou.profiles'))?.lang;
+    if (lang === 0 || lang === 1) english = lang === 1;
+  } catch {} // Storage may be unavailable in a private browsing context.
+  const tr = (cn, en) => (english ? en : cn);
+  const startup = [
+    'src/polyfills.bundle.js',
+    'src/system.bundle.js',
+    'index.js',
+    'application.js',
+    'cocos-js/cc.js',
+    'src/settings.json',
+    'assets/main/index.js',
+  ];
+  const pending = new Set(startup.map((path) => new URL(path, document.baseURI).pathname));
+  let observer,
+    timer,
+    drawing = false,
+    finished = false;
+  const sw = window.isSecureContext && navigator.serviceWorker;
+  const tools = document.querySelector?.('#journey-tools');
+  let managing = false, cleaning = false;
+  if (tools) {
+    const find = (name) => tools.querySelector(name);
+    const open = find('.open'), shade = find('.shade'), title = find('h2'), note = find('p');
+    const cache = find('.cache'), erase = find('.erase'), confirm = find('.confirm'), cancel = find('.cancel');
+    let choice;
+    open.textContent = tr('资源与存档', 'Files & saves');
+    cache.textContent = tr('清理游戏缓存', 'Clear game cache');
+    erase.textContent = tr('清除本机存档', 'Delete local saves');
+    function choose(action) {
+      choice = action;
+      cache.hidden = erase.hidden = !!action;
+      confirm.hidden = !action;
+      confirm.classList.toggle('danger', action === 'erase');
+      cancel.textContent = action ? tr('取消', 'Cancel') : tr('返回', 'Back');
+      if (action === 'erase') {
+        title.textContent = tr('确认清除本机存档？', 'Delete all local saves?');
+        note.textContent = tr('将永久删除此浏览器中所有西游突围角色、装备、铜钱和关卡进度。此操作无法撤销，不影响联机账号。', 'All local characters, gear, coins and progress will be permanently deleted. Online accounts are unaffected.');
+        confirm.textContent = tr('确认删除全部本机存档', 'Delete all local saves');
+      } else if (action === 'cache') {
+        title.textContent = tr('清理游戏缓存？', 'Clear game cache?');
+        note.textContent = tr('将重新下载游戏文件。保留所有角色、进度和设置。请先关闭其他游戏标签页。', 'Game files will download again. Saves and settings stay intact. Close other game tabs first.');
+        confirm.textContent = tr('清理并重新加载', 'Clear and reload');
+      } else {
+        title.textContent = open.textContent;
+        note.textContent = tr('加载异常时，请优先清理缓存。只有存档无法读取时才考虑删除存档。', 'Try clearing the cache first. Only delete saves if they cannot be read.');
+      }
+      cancel.focus();
+    }
+    open.onclick = () => {
+      managing = true;
+      shade.hidden = false;
+      choose();
+    };
+    cancel.onclick = () => {
+      if (cleaning) return;
+      if (choice) return choose();
+      managing = false;
+      shade.hidden = true;
+      open.focus();
+      activate();
+    };
+    cache.onclick = () => choose('cache');
+    erase.onclick = () => choose('erase');
+    tools.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && managing) cancel.onclick();
+    });
+    confirm.onclick = async () => {
+      if (!choice || cleaning) return;
+      cleaning = confirm.disabled = cancel.disabled = true;
+      try {
+        if (choice === 'erase') {
+          // Online credentials and independent preferences have separate keys.
+          localStorage.removeItem('xiyou.profiles');
+        } else {
+          note.textContent = tr('正在检查网络并清理缓存…', 'Checking connection and clearing cache…');
+          const scope = new URL('./', location.href).href;
+          const probe = await fetch(scope + 'index.html?check=' + Date.now(), { cache: 'no-store' });
+          if (!probe.ok || !(await probe.text()).includes('id="journey-loader"')) throw Error('offline');
+          const reg = sw && await sw.getRegistration(scope);
+          if (reg && reg.scope === scope) await reg.unregister();
+          if (window.caches) {
+            for (const version of ['v1', 'v2']) await window.caches.delete('journey-' + version + ':' + scope);
+          }
+        }
+        location.replace(new URL('./', location.href).href);
+      } catch {
+        note.textContent = choice === 'erase'
+          ? tr('无法访问存档，请检查浏览器权限。', 'Could not access saves. Check browser permissions.')
+          : tr('未能完成清理，请联网后重试。', 'Could not clear cache. Check your connection.');
+        cleaning = confirm.disabled = cancel.disabled = false;
+      }
+    };
+  }
+  const standalone = panel.dataset?.repair === 'true';
+  const canRepair = () => sw && (standalone || sw.controller) && navigator.onLine !== false;
+  const retried = () => new URL(location.href).searchParams.has('recovered');
+  let repairing = false, attempted = false, watched;
+
+  function stopRepair() {
+    clearTimeout(timer);
+    watched?.removeEventListener('statechange', checkWorker);
+    watched = undefined;
+    repairing = false;
+    switching = false;
+  }
+  function repairFailed(message) {
+    stopRepair();
+    hint.textContent = message;
+    retry.textContent = tr('重试', 'Retry');
+    retry.hidden = false;
+  }
+  function restart() {
+    if (!repairing || finished) return;
+    if (managing) return repairFailed(tr('修复完成，请重新加载', 'Repair complete. Reload.'));
+    stopRepair();
+    const url = new URL(standalone ? './' : location.href, location.href);
+    url.searchParams.set('recovered', '1');
+    location.replace(url.href);
+  }
+  function checkWorker() {
+    if (!repairing || finished) return;
+    if (watched.state === 'installed') {
+      hint.textContent = tr('正在切换新版…', 'Applying update…');
+      switching = true;
+      watched.postMessage({ type: 'journey-activate' });
+    } else if (watched.state === 'activated') restart();
+    else if (watched.state === 'redundant') repairFailed(tr('更新失败，请重试', 'Update failed. Retry.'));
+    else hint.textContent = tr('正在校验新版资源…', 'Verifying update…');
   }
   async function repair() {
-    if (!sw) return home();
-    const reg = await sw.register('./journey-sw.js', { updateViaCache: 'none' });
-    if (!reg.installing) await reg.update();
-    const next = reg.installing || reg.waiting;
-    if (!next) return home();
-    function check() {
-      if (next.state === 'installed') {
-        statusLine.textContent = '新版已就绪，正在切换…';
-        next.postMessage({ type: 'journey-activate' });
-      } else if (next.state === 'activated') home();
-      else if (next.state === 'redundant') failed('更新失败，请检查网络和可用存储空间后重试。');
-      else statusLine.textContent = '正在下载并校验游戏文件…';
+    if (repairing || finished) return;
+    if (!canRepair()) return standalone ? location.replace('./') : location.reload();
+    attempted = repairing = true;
+    clearTimeout(timer);
+    retry.hidden = true;
+    hint.textContent = tr('正在检查游戏更新…', 'Checking for updates…');
+    timer = setTimeout(() => repairFailed(tr('修复超时，请重试', 'Repair timed out. Retry.')), 90000);
+    try {
+      const reg = registration || await sw.register('./journey-sw.js', { updateViaCache: 'none' });
+      if (!reg.installing && !reg.waiting) await reg.update();
+      if (!repairing || finished) return;
+      watched = reg.installing || reg.waiting;
+      if (watched) {
+        watched.addEventListener('statechange', checkWorker);
+        checkWorker();
+      } else {
+        hint.textContent = tr('正在修复游戏资源…', 'Checking game files…');
+        reg.active.postMessage({ type: 'journey-repair' });
+      }
+    } catch {
+      if (repairing) repairFailed(tr('更新失败，请检查网络', 'Check your connection and retry.'));
     }
-    sw.addEventListener('message', (event) => {
-      if (event.data?.type === 'journey-busy') failed('请先关闭其他西游突围标签页，再点重试。');
-    });
-    next.addEventListener('statechange', check);
-    check();
   }
-  setTimeout(() => {
-    if (button.hidden) failed('更新耗时较长，请检查网络连接后重试。');
-  }, 90000);
-  repair().catch(() => failed('暂时无法更新，请检查网络后重试。'));
+  retry.onclick = repair;
+
+  // An update may finish during play. Only request activation on startup or at a safe menu.
+  let registration, switching = false, atMenu = false;
+  function activate() {
+    if (managing || repairing || switching || (finished && !atMenu) || !registration?.waiting) return;
+    switching = true;
+    registration.waiting.postMessage({ type: 'journey-activate' });
+  }
+  async function register() {
+    try {
+      registration = await sw.register('./journey-sw.js', { updateViaCache: 'none' });
+      const watch = () => {
+        const next = registration.installing;
+        next?.addEventListener('statechange', () => {
+          if (next.state === 'installed') activate();
+        });
+      };
+      registration.addEventListener('updatefound', watch);
+      watch();
+      activate();
+    } catch { /* Game is still usable with the HTTP cache. */ }
+  }
+  if (sw) {
+    sw.addEventListener('controllerchange', () => {
+      if (repairing && switching) restart();
+      else if (!managing && switching && (!finished || atMenu)) location.reload();
+    });
+    sw.addEventListener('message', (event) => {
+      const type = event.data?.type;
+      if (type === 'journey-busy') {
+        switching = false;
+        if (repairing) repairFailed(tr('请关闭其他游戏标签页后重试', 'Close other game tabs and retry.'));
+      }
+      if (repairing && type === 'journey-repaired') restart();
+      if (repairing && type === 'journey-repair-failed')
+        repairFailed(tr('资源修复失败，请重试', 'Could not repair game files. Retry.'));
+    });
+    if (!standalone && sw.controller) register();
+  }
+  window.addEventListener('journey-menu', (event) => {
+    atMenu = event.detail;
+    if (tools) tools.hidden = !atMenu;
+    if (atMenu) activate();
+  });
+  // The compatibility URL uses this same bootstrap without starting the game.
+  if (standalone) return void repair();
+  function showError() {
+    if (finished || repairing) return;
+    if (!managing && canRepair() && !attempted && !retried()) return void repair();
+    hint.textContent = percent.textContent === '96%'
+      ? tr('客栈画面未能显示，请重试', 'Could not display the inn. Retry.')
+      : tr('加载未完成，请重试', 'Loading incomplete. Retry.');
+    retry.textContent = sw?.controller && navigator.onLine !== false
+      ? tr('修复并重试', 'Repair and retry') : tr('重新加载', 'Reload');
+    retry.hidden = false;
+  }
+  function update(value, message) {
+    if (repairing) return;
+    clearTimeout(timer);
+    retry.hidden = true;
+    hint.textContent = message;
+    percent.textContent = value + '%';
+    bar.style.width = value + '%';
+    meter.setAttribute('aria-valuenow', value);
+    if (!finished) timer = setTimeout(showError, value === 96 ? 8000 :
+      value === 29 && canRepair() ? 15000 : 45000);
+  }
+  // Measure completed bootstrap requests. Cocos takes over when the scene is initialized.
+  function bootstrap(entries) {
+    if (drawing) return;
+    const before = pending.size;
+    for (const entry of entries) {
+      if (entry.responseStatus >= 400) continue;
+      pending.delete(new URL(entry.name, document.baseURI).pathname);
+    }
+    if (entries.length && pending.size === before) return;
+    const count = startup.length - pending.size;
+    update(
+      Math.round((50 * count) / startup.length),
+      count < 5 ? tr('唤醒筋斗云', 'Waking the cloud') : tr('展开西行画卷', 'Opening the scroll'),
+    );
+  }
+  bootstrap([]);
+  if (typeof PerformanceObserver === 'function') {
+    try {
+      observer = new PerformanceObserver((list) => bootstrap(list.getEntries()));
+      observer.observe({ type: 'resource', buffered: true });
+    } catch {} // Scene callbacks also work without Resource Timing support.
+  }
+  function onError(event) {
+    if (event.target instanceof HTMLScriptElement || event.error) showError();
+  }
+  window.addEventListener('error', onError, true);
+  panel.addEventListener('journey-progress', ({ detail }) => {
+    if (finished) return;
+    drawing = true;
+    observer?.disconnect();
+    english = detail.lang === 1;
+    const { loaded, total, failed, ready } = detail;
+    if (failed) return showError();
+    if (!ready) {
+      const stage =
+        loaded === total
+          ? tr('绘制取经客栈', 'Preparing the inn')
+          : tr('加载行者与客栈', 'Loading pilgrims and inn') + '  ' + loaded + '/' + total;
+      update(50 + Math.round((46 * loaded) / total), stage);
+      return;
+    }
+    finished = true;
+    if (repairing) stopRepair();
+    if (sw && retried()) {
+      const clean = new URL(location.href);
+      clean.searchParams.delete('recovered');
+      history.replaceState(history.state, '', clean.href);
+    }
+    if (sw && !sw.controller) setTimeout(register, 1200);
+    window.removeEventListener('error', onError, true);
+    update(100, tr('踏上西行路', 'Ready to travel'));
+    // CSS fades over the new frame. Never depend on another animation callback to unlock input.
+    panel.classList.add('finishing');
+    setTimeout(() => panel.remove(), 360);
+  });
+})();
 </script>
 </html>
