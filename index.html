@@ -105,7 +105,9 @@ canvas {
 html,body { background: #081e2a; overflow:hidden; overscroll-behavior:none; }
 body { height:100vh; height:100dvh; }
 #GameDiv, #GameCanvas { touch-action:none; -webkit-touch-callout:none; }
-#GameDiv { flex:none; }
+/* A rotated frame in normal flow keeps body.scrollHeight at the old portrait
+   height. Cocos on Android interprets that overflow as a virtual keyboard. */
+#GameDiv { position:fixed; top:0; left:0; }
 /* Cocos rotates the mobile frame clockwise in a portrait browser. */
 @media (orientation:portrait) {
   :root {
