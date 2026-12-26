@@ -6,10 +6,10 @@
     "duration": [30,45,60,90],
     "density": [1,2,3,4],
     "difficulty": {
-      "0": {"_名称": "轻松", "attack": 85, "reduction": -10, "speed": 90, "bossHp": 1},
-      "1": {"_名称": "普通", "attack": 100, "reduction": 0, "speed": 100, "bossHp": 10},
-      "2": {"_名称": "困难", "attack": 115, "reduction": 10, "speed": 110, "bossHp": 100},
-      "3": {"_名称": "噩梦", "attack": 135, "reduction": 20, "speed": 120, "bossHp": 1000},
+      "0": {"_名称": "轻松", "attack": 85, "reduction": -10, "speed": 90, "bossHp": 2},
+      "1": {"_名称": "普通", "attack": 100, "reduction": 0, "speed": 100, "bossHp": 7},
+      "2": {"_名称": "困难", "attack": 115, "reduction": 10, "speed": 110, "bossHp": 11},
+      "3": {"_名称": "噩梦", "attack": 135, "reduction": 20, "speed": 120, "bossHp": 16},
       "_说明": {"attack": "怪物攻击百分比，1~500 整数。", "reduction": "怪物减伤百分比，-100~99，负数表示更易受伤。", "speed": "怪物移速百分比，1~500 整数。", "bossHp": "章末首领生命倍率，1~10000 整数。以基础血量为 1 倍，另乘组队人数加成。普通怪和精英怪不受影响。"}
     }
   },
@@ -61,10 +61,17 @@
       "clearXp": "每波通关经验，0~10000 整数。",
       "slots": "上阵兵器数上限，1~6 整数。",
       "reroll": "兵器和炼体首次刷新灵气，0~10000 整数。",
+      "temperLevel": "灵气升阶解锁的局内等级，1~100 整数。",
+      "temperPercent": "按下一品阶售价的百分比收费，向上取整，100~500 整数。",
       "costs": "四阶兵器的灵气售价，由低到高，1~10000 整数。"
     },
     "xp": 18,
     "xpPerLoot": 0.5,
+    "limits": {
+      "_说明": "rate 为最终攻速相对初始倍率，speed 为每秒移动距离。armor 为护甲点数，drain 和 cooldown 为百分比。每波前 fullLoot 灵气全收，之后每 lootStep 点计 1 点，最高 maxLoot。每波前 killCap 次击杀计铜钱。",
+      "rate": 2.5, "speed": 380, "armor": 30, "drain": 30, "cooldown": 60,
+      "fullLoot": 32, "lootStep": 3, "maxLoot": 96, "killCap": 100
+    },
     "gearCost": 20,
     "damagePerTier": 0.28,
     "ratePerTier": 0.08,
@@ -74,6 +81,8 @@
     "slots": 5,
     "reroll": 3,
     "costs": [12,23,44,84],
+    "temperLevel": 8,
+    "temperPercent": 150,
     "arms": {
       "_说明": {"damage": "基础伤害，1~100000。", "interval": "攻击间隔秒数，0.02~120，连射须大于两倍弹间隔。", "range": "基础攻击距离，1~2000。", "ranks": "各阶特效，由低到高，含义见名称，虎威火铳 1~1000，其余 1~100 整数。"},
       "iron": {"_名称": "开山斧 · 触发攻击成长所需击杀数", "damage": 25, "interval": 0.99, "range": 153, "ranks": [20,17,14,10]},
@@ -213,60 +222,60 @@
       "_名称": "黑风山",
       "waves": {
         "forest-1": {"_名称": "夜入山林", "interval": 0.87, "strength": 1, "haste": 1.03, "first": 20, "repeat": 5, "budget": 0},
-        "forest-2": {"_名称": "林间妖影", "interval": 0.8265, "strength": 1.09, "haste": 1.0712000000000002, "first": 25, "repeat": 10, "budget": 20},
-        "forest-3": {"_名称": "竹林蛇踪", "interval": 0.783, "strength": 1.18, "haste": 1.1124, "first": 30, "repeat": 15, "budget": 40},
-        "forest-4": {"_名称": "群妖围寺", "interval": 0.7394999999999999, "strength": 1.27, "haste": 1.1536000000000002, "first": 35, "repeat": 20, "budget": 60},
-        "forest-5": {"_名称": "白衣拦路", "interval": 0.6960000000000001, "strength": 1.3599999999999999, "haste": 1.1947999999999999, "first": 40, "repeat": 25, "budget": 80},
-        "forest-6": {"_名称": "黑风古道", "interval": 0.6525, "strength": 1.45, "haste": 1.236, "first": 45, "repeat": 30, "budget": 100},
-        "forest-7": {"_名称": "苍狼夜袭", "interval": 0.609, "strength": 1.54, "haste": 1.2772000000000001, "first": 50, "repeat": 35, "budget": 120},
-        "forest-8": {"_名称": "妖洞深处", "interval": 0.5654999999999999, "strength": 1.63, "haste": 1.3184, "first": 55, "repeat": 40, "budget": 140},
-        "forest-9": {"_名称": "双妖守门", "interval": 0.522, "strength": 1.72, "haste": 1.3596000000000001, "first": 60, "repeat": 45, "budget": 160},
-        "forest-10": {"_名称": "黑风洞主", "interval": 0.55, "strength": 1.81, "haste": 1.3599999999999999, "first": 100, "repeat": 50, "budget": 180}
+        "forest-2": {"_名称": "林间妖影", "interval": 0.8265, "strength": 1.09, "haste": 1.0712000000000002, "first": 25, "repeat": 10, "budget": 40},
+        "forest-3": {"_名称": "竹林蛇踪", "interval": 0.783, "strength": 1.18, "haste": 1.1124, "first": 30, "repeat": 15, "budget": 80},
+        "forest-4": {"_名称": "群妖围寺", "interval": 0.7394999999999999, "strength": 1.27, "haste": 1.1536000000000002, "first": 35, "repeat": 20, "budget": 120},
+        "forest-5": {"_名称": "白衣拦路", "interval": 0.6960000000000001, "strength": 1.3599999999999999, "haste": 1.1947999999999999, "first": 40, "repeat": 25, "budget": 160},
+        "forest-6": {"_名称": "黑风古道", "interval": 0.6525, "strength": 1.45, "haste": 1.236, "first": 45, "repeat": 30, "budget": 200},
+        "forest-7": {"_名称": "苍狼夜袭", "interval": 0.609, "strength": 1.54, "haste": 1.2772000000000001, "first": 50, "repeat": 35, "budget": 240},
+        "forest-8": {"_名称": "妖洞深处", "interval": 0.5654999999999999, "strength": 1.63, "haste": 1.3184, "first": 55, "repeat": 40, "budget": 280},
+        "forest-9": {"_名称": "双妖守门", "interval": 0.522, "strength": 1.72, "haste": 1.3596000000000001, "first": 60, "repeat": 45, "budget": 320},
+        "forest-10": {"_名称": "黑风洞主", "interval": 0.55, "strength": 1.81, "haste": 1.3599999999999999, "first": 100, "repeat": 50, "budget": 360}
       }
     },
     "ridge": {
       "_名称": "黄风岭",
       "waves": {
-        "ridge-1": {"_名称": "初入黄风岭", "interval": 0.87, "strength": 1, "haste": 1.03, "first": 20, "repeat": 5, "budget": 0},
-        "ridge-2": {"_名称": "沙海鼠群", "interval": 0.8265, "strength": 1.09, "haste": 1.0712000000000002, "first": 25, "repeat": 10, "budget": 20},
-        "ridge-3": {"_名称": "毒尾潜行", "interval": 0.783, "strength": 1.18, "haste": 1.1124, "first": 30, "repeat": 15, "budget": 40},
-        "ridge-4": {"_名称": "风刃袭来", "interval": 0.7394999999999999, "strength": 1.27, "haste": 1.1536000000000002, "first": 35, "repeat": 20, "budget": 60},
-        "ridge-5": {"_名称": "猛虎拦路", "interval": 0.6960000000000001, "strength": 1.3599999999999999, "haste": 1.1947999999999999, "first": 40, "repeat": 25, "budget": 80},
-        "ridge-6": {"_名称": "黄沙古道", "interval": 0.6525, "strength": 1.45, "haste": 1.236, "first": 45, "repeat": 30, "budget": 100},
-        "ridge-7": {"_名称": "沙暴将至", "interval": 0.609, "strength": 1.54, "haste": 1.2772000000000001, "first": 50, "repeat": 35, "budget": 120},
-        "ridge-8": {"_名称": "风沙迷阵", "interval": 0.5654999999999999, "strength": 1.63, "haste": 1.3184, "first": 55, "repeat": 40, "budget": 140},
-        "ridge-9": {"_名称": "妖王座下", "interval": 0.522, "strength": 1.72, "haste": 1.3596000000000001, "first": 60, "repeat": 45, "budget": 160},
-        "ridge-10": {"_名称": "三昧神风", "interval": 0.55, "strength": 1.81, "haste": 1.3599999999999999, "first": 100, "repeat": 50, "budget": 180}
+        "ridge-1": {"_名称": "初入黄风岭", "interval": 0.87, "strength": 1, "haste": 1.03, "first": 25, "repeat": 5, "budget": 0},
+        "ridge-2": {"_名称": "沙海鼠群", "interval": 0.8265, "strength": 1.09, "haste": 1.0712000000000002, "first": 30, "repeat": 10, "budget": 40},
+        "ridge-3": {"_名称": "毒尾潜行", "interval": 0.783, "strength": 1.18, "haste": 1.1124, "first": 35, "repeat": 15, "budget": 80},
+        "ridge-4": {"_名称": "风刃袭来", "interval": 0.7394999999999999, "strength": 1.27, "haste": 1.1536000000000002, "first": 40, "repeat": 20, "budget": 120},
+        "ridge-5": {"_名称": "猛虎拦路", "interval": 0.6960000000000001, "strength": 1.3599999999999999, "haste": 1.1947999999999999, "first": 45, "repeat": 25, "budget": 160},
+        "ridge-6": {"_名称": "黄沙古道", "interval": 0.6525, "strength": 1.45, "haste": 1.236, "first": 50, "repeat": 30, "budget": 200},
+        "ridge-7": {"_名称": "沙暴将至", "interval": 0.609, "strength": 1.54, "haste": 1.2772000000000001, "first": 55, "repeat": 35, "budget": 240},
+        "ridge-8": {"_名称": "风沙迷阵", "interval": 0.5654999999999999, "strength": 1.63, "haste": 1.3184, "first": 60, "repeat": 40, "budget": 280},
+        "ridge-9": {"_名称": "妖王座下", "interval": 0.522, "strength": 1.72, "haste": 1.3596000000000001, "first": 65, "repeat": 45, "budget": 320},
+        "ridge-10": {"_名称": "三昧神风", "interval": 0.55, "strength": 1.81, "haste": 1.3599999999999999, "first": 105, "repeat": 50, "budget": 360}
       }
     },
     "river": {
       "_名称": "流沙河",
       "waves": {
-        "river-1": {"_名称": "八百流沙界", "interval": 0.87, "strength": 1, "haste": 1.03, "first": 20, "repeat": 5, "budget": 0},
-        "river-2": {"_名称": "鹅毛沉底", "interval": 0.8265, "strength": 1.09, "haste": 1.0712000000000002, "first": 25, "repeat": 10, "budget": 20},
-        "river-3": {"_名称": "八戒探水", "interval": 0.783, "strength": 1.18, "haste": 1.1124, "first": 30, "repeat": 15, "budget": 40},
-        "river-4": {"_名称": "暗流卷浪", "interval": 0.7394999999999999, "strength": 1.27, "haste": 1.1536000000000002, "first": 35, "repeat": 20, "budget": 60},
-        "river-5": {"_名称": "金鳞跃浪", "interval": 0.6960000000000001, "strength": 1.3599999999999999, "haste": 1.1947999999999999, "first": 40, "repeat": 25, "budget": 80},
-        "river-6": {"_名称": "河心斗法", "interval": 0.6525, "strength": 1.45, "haste": 1.236, "first": 45, "repeat": 30, "budget": 100},
-        "river-7": {"_名称": "龟将镇渡", "interval": 0.609, "strength": 1.54, "haste": 1.2772000000000001, "first": 50, "repeat": 35, "budget": 120},
-        "river-8": {"_名称": "九骷浮水", "interval": 0.5654999999999999, "strength": 1.63, "haste": 1.3184, "first": 55, "repeat": 40, "budget": 140},
-        "river-9": {"_名称": "木叉传旨", "interval": 0.522, "strength": 1.72, "haste": 1.3596000000000001, "first": 60, "repeat": 45, "budget": 160},
-        "river-10": {"_名称": "收服沙悟净", "interval": 0.55, "strength": 1.81, "haste": 1.3599999999999999, "first": 100, "repeat": 50, "budget": 180}
+        "river-1": {"_名称": "八百流沙界", "interval": 0.87, "strength": 1, "haste": 1.03, "first": 30, "repeat": 5, "budget": 0},
+        "river-2": {"_名称": "鹅毛沉底", "interval": 0.8265, "strength": 1.09, "haste": 1.0712000000000002, "first": 35, "repeat": 10, "budget": 40},
+        "river-3": {"_名称": "八戒探水", "interval": 0.783, "strength": 1.18, "haste": 1.1124, "first": 40, "repeat": 15, "budget": 80},
+        "river-4": {"_名称": "暗流卷浪", "interval": 0.7394999999999999, "strength": 1.27, "haste": 1.1536000000000002, "first": 45, "repeat": 20, "budget": 120},
+        "river-5": {"_名称": "金鳞跃浪", "interval": 0.6960000000000001, "strength": 1.3599999999999999, "haste": 1.1947999999999999, "first": 50, "repeat": 25, "budget": 160},
+        "river-6": {"_名称": "河心斗法", "interval": 0.6525, "strength": 1.45, "haste": 1.236, "first": 55, "repeat": 30, "budget": 200},
+        "river-7": {"_名称": "龟将镇渡", "interval": 0.609, "strength": 1.54, "haste": 1.2772000000000001, "first": 60, "repeat": 35, "budget": 240},
+        "river-8": {"_名称": "九骷浮水", "interval": 0.5654999999999999, "strength": 1.63, "haste": 1.3184, "first": 65, "repeat": 40, "budget": 280},
+        "river-9": {"_名称": "木叉传旨", "interval": 0.522, "strength": 1.72, "haste": 1.3596000000000001, "first": 70, "repeat": 45, "budget": 320},
+        "river-10": {"_名称": "收服沙悟净", "interval": 0.55, "strength": 1.81, "haste": 1.3599999999999999, "first": 110, "repeat": 50, "budget": 360}
       }
     },
     "bone": {
       "_名称": "白虎岭",
       "waves": {
-        "bone-1": {"_名称": "别过五庄观", "interval": 0.87, "strength": 1, "haste": 1.03, "first": 20, "repeat": 5, "budget": 0},
-        "bone-2": {"_名称": "荒岭寻斋", "interval": 0.8265, "strength": 1.09, "haste": 1.0712000000000002, "first": 25, "repeat": 10, "budget": 20},
-        "bone-3": {"_名称": "一打 · 村姑献饭", "interval": 0.783, "strength": 1.18, "haste": 1.1124, "first": 30, "repeat": 15, "budget": 40},
-        "bone-4": {"_名称": "荒冢鬼火", "interval": 0.7394999999999999, "strength": 1.27, "haste": 1.1536000000000002, "first": 35, "repeat": 20, "budget": 60},
-        "bone-5": {"_名称": "山道哭声", "interval": 0.6960000000000001, "strength": 1.3599999999999999, "haste": 1.1947999999999999, "first": 40, "repeat": 25, "budget": 80},
-        "bone-6": {"_名称": "二打 · 老妪寻女", "interval": 0.6525, "strength": 1.45, "haste": 1.236, "first": 45, "repeat": 30, "budget": 100},
-        "bone-7": {"_名称": "妖气遮天", "interval": 0.609, "strength": 1.54, "haste": 1.2772000000000001, "first": 50, "repeat": 35, "budget": 120},
-        "bone-8": {"_名称": "枯林迷途", "interval": 0.5654999999999999, "strength": 1.63, "haste": 1.3184, "first": 55, "repeat": 40, "budget": 140},
-        "bone-9": {"_名称": "三打 · 老翁寻亲", "interval": 0.522, "strength": 1.72, "haste": 1.3596000000000001, "first": 60, "repeat": 45, "budget": 160},
-        "bone-10": {"_名称": "白骨现形", "interval": 0.55, "strength": 1.81, "haste": 1.3599999999999999, "first": 100, "repeat": 50, "budget": 180}
+        "bone-1": {"_名称": "别过五庄观", "interval": 0.87, "strength": 1, "haste": 1.03, "first": 35, "repeat": 5, "budget": 0},
+        "bone-2": {"_名称": "荒岭寻斋", "interval": 0.8265, "strength": 1.09, "haste": 1.0712000000000002, "first": 40, "repeat": 10, "budget": 40},
+        "bone-3": {"_名称": "一打 · 村姑献饭", "interval": 0.783, "strength": 1.18, "haste": 1.1124, "first": 45, "repeat": 15, "budget": 80},
+        "bone-4": {"_名称": "荒冢鬼火", "interval": 0.7394999999999999, "strength": 1.27, "haste": 1.1536000000000002, "first": 50, "repeat": 20, "budget": 120},
+        "bone-5": {"_名称": "山道哭声", "interval": 0.6960000000000001, "strength": 1.3599999999999999, "haste": 1.1947999999999999, "first": 55, "repeat": 25, "budget": 160},
+        "bone-6": {"_名称": "二打 · 老妪寻女", "interval": 0.6525, "strength": 1.45, "haste": 1.236, "first": 60, "repeat": 30, "budget": 200},
+        "bone-7": {"_名称": "妖气遮天", "interval": 0.609, "strength": 1.54, "haste": 1.2772000000000001, "first": 65, "repeat": 35, "budget": 240},
+        "bone-8": {"_名称": "枯林迷途", "interval": 0.5654999999999999, "strength": 1.63, "haste": 1.3184, "first": 70, "repeat": 40, "budget": 280},
+        "bone-9": {"_名称": "三打 · 老翁寻亲", "interval": 0.522, "strength": 1.72, "haste": 1.3596000000000001, "first": 75, "repeat": 45, "budget": 320},
+        "bone-10": {"_名称": "白骨现形", "interval": 0.55, "strength": 1.81, "haste": 1.3599999999999999, "first": 115, "repeat": 50, "budget": 360}
       }
     }
   },
