@@ -37,9 +37,11 @@
       "fairFps": "一般帧率下限，1~240 帧/秒。",
       "goodMs": "低延迟分界，1~5000 毫秒，须低于 fairMs。",
       "fairMs": "高延迟分界，1~5000 毫秒。",
-      "introSeconds": "开波提示显示时长，0~30 秒。"
+      "introSeconds": "开波提示显示时长，0~30 秒。",
+      "combatTextPercent": "战斗跳字默认显示比例，整数 0~100。0 全部隐藏，50 约显示一半，100 全部显示。玩家在客栈设置的比例优先。"
     },
-    "goodFps": 50, "fairFps": 30, "goodMs": 80, "fairMs": 150, "introSeconds": 3.5
+    "goodFps": 50, "fairFps": 30, "goodMs": 80, "fairMs": 150, "introSeconds": 3.5,
+    "combatTextPercent": 100
   },
   "network": {
     "_说明": {

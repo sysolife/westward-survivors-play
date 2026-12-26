@@ -292,22 +292,23 @@
     "_说明": {
       "mods": "装备属性。damage 攻击、rate 攻速、speed 移速、range 射程、crit 暴击率以 0.01 表示 1%，hp 生命、regen 每次自然回血、pickup 吸附半径用绝对值。",
       "passive": "被动效果，具体单位见名称。",
+      "mastery": "法宝专精。按 1、4、7、10 级依次填写四个数，百分比用 15 表示 15%。冷却和灼烧时长以秒计，距离和回复量用绝对值。",
       "amount": "一级初值，0.0001~1000。",
       "step": "每升一级的增量，0.0001~1000。"
     },
-    "wukong.relic": {"_名称": "齐天印 · 暴击时额外增伤（%）", "mods": {"damage": {"amount": 0.08, "step": 0.02}, "crit": {"amount": 0.03, "step": 0.01}}, "passive": {"amount": 10, "step": 3}},
+    "wukong.relic": {"_名称": "齐天印 · 暴击时额外增伤（%）", "mods": {"damage": {"amount": 0.08, "step": 0.02}, "crit": {"amount": 0.03, "step": 0.01}}, "passive": {"amount": 10, "step": 3}, "mastery": {"meleePower": [15, 20, 20, 25], "wavePower": [35, 35, 50, 60], "waveRadius": [100, 100, 100, 150], "waveCooldown": [0.35, 0.35, 0.35, 0.35]}},
     "wukong.armor": {"_名称": "锁子黄金甲 · 受击后无敌时间延长（ms）", "mods": {"hp": {"amount": 20, "step": 4}, "speed": {"amount": 0.03, "step": 0.01}}, "passive": {"amount": 50, "step": 15}},
     "wukong.charm": {"_名称": "筋斗云 · 大闹天宫期间攻速提升（%）", "mods": {"rate": {"amount": 0.05, "step": 0.01}, "pickup": {"amount": 20, "step": 5}}, "passive": {"amount": 15, "step": 3}},
-    "tangseng.relic": {"_名称": "紫金钵 · 施放金钟护体时自身回血（HP）", "mods": {"damage": {"amount": 0.06, "step": 0.02}, "range": {"amount": 0.06, "step": 0.01}}, "passive": {"amount": 8, "step": 2}},
+    "tangseng.relic": {"_名称": "紫金钵 · 施放金钟护体时自身回血（HP）", "mods": {"damage": {"amount": 0.06, "step": 0.02}, "range": {"amount": 0.06, "step": 0.01}}, "passive": {"amount": 8, "step": 2}, "mastery": {"rangedPower": [10, 15, 15, 20], "bowlHits": [12, 12, 12, 10], "bowlHeal": [3, 3, 4, 5], "bowlCap": [15, 15, 15, 20], "bowlCooldown": [1, 1, 1, 1]}},
     "tangseng.armor": {"_名称": "锦襕袈裟 · 金钟护体的护盾值提升（%）", "mods": {"hp": {"amount": 16, "step": 4}, "regen": {"amount": 1, "step": 1}}, "passive": {"amount": 10, "step": 4}},
     "tangseng.charm": {"_名称": "白龙铃 · 通关每波后额外回血（HP）", "mods": {"speed": {"amount": 0.05, "step": 0.01}, "pickup": {"amount": 25, "step": 5}}, "passive": {"amount": 5, "step": 2}},
-    "guanyin.relic": {"_名称": "杨柳枝 · 甘露每次治疗额外回血（HP）", "mods": {"rate": {"amount": 0.06, "step": 0.02}, "range": {"amount": 0.05, "step": 0.01}}, "passive": {"amount": 1, "step": 1}},
+    "guanyin.relic": {"_名称": "杨柳枝 · 甘露每次治疗额外回血（HP）", "mods": {"rate": {"amount": 0.06, "step": 0.02}, "range": {"amount": 0.05, "step": 0.01}}, "passive": {"amount": 1, "step": 1}, "mastery": {"magicPower": [15, 20, 20, 25], "extraChain": [1, 1, 1, 2], "burnSeconds": [1, 1, 2, 2], "reactionDamage": [25, 25, 35, 50]}},
     "guanyin.armor": {"_名称": "莲华衣 · 生命低于一半时减伤（%）", "mods": {"hp": {"amount": 14, "step": 4}, "speed": {"amount": 0.04, "step": 0.01}}, "passive": {"amount": 12, "step": 3}},
     "guanyin.charm": {"_名称": "甘露净瓶 · 甘露普降伤害提升（%）", "mods": {"damage": {"amount": 0.06, "step": 0.01}, "pickup": {"amount": 20, "step": 5}}, "passive": {"amount": 15, "step": 5}},
-    "bajie.relic": {"_名称": "天河战鼓 · 嘲讽期间伤害提升（%）", "mods": {"damage": {"amount": 0.08, "step": 0.02}, "range": {"amount": 0.06, "step": 0.01}}, "passive": {"amount": 15, "step": 4}},
+    "bajie.relic": {"_名称": "天河战鼓 · 嘲讽期间伤害提升（%）", "mods": {"damage": {"amount": 0.08, "step": 0.02}, "range": {"amount": 0.06, "step": 0.01}}, "passive": {"amount": 15, "step": 4}, "mastery": {"bladeReach": [20, 25, 25, 30], "closeDamage": [20, 20, 25, 30], "tauntDamage": [35, 35, 40, 50], "nearRange": [150, 150, 150, 180]}},
     "bajie.armor": {"_名称": "天蓬战甲 · 所受伤害额外降低（%）", "mods": {"hp": {"amount": 20, "step": 6}, "regen": {"amount": 1, "step": 1}}, "passive": {"amount": 5, "step": 1}},
     "bajie.charm": {"_名称": "人参果 · 每波内每击杀 10 个敌人回血（HP）", "mods": {"pickup": {"amount": 25, "step": 5}, "rate": {"amount": 0.05, "step": 0.01}}, "passive": {"amount": 3, "step": 1}},
-    "feifei.relic": {"_名称": "星火纸鸢 · 每片伤害占攻击力的比例（%）", "mods": {"damage": {"amount": 0.1, "step": 0.02}, "rate": {"amount": 0.05, "step": 0.01}}, "passive": {"amount": 45, "step": 5}},
+    "feifei.relic": {"_名称": "星火纸鸢 · 每片伤害占攻击力的比例（%）", "mods": {"damage": {"amount": 0.1, "step": 0.02}, "rate": {"amount": 0.05, "step": 0.01}}, "passive": {"amount": 45, "step": 5}, "mastery": {"rangedRate": [15, 20, 20, 25], "planeCount": [5, 5, 5, 4], "planePower": [120, 120, 150, 180]}},
     "feifei.armor": {"_名称": "云翼飞衣 · 有护盾时减伤（%）", "mods": {"hp": {"amount": 20, "step": 4}, "speed": {"amount": 0.05, "step": 0.01}}, "passive": {"amount": 10, "step": 3}},
     "feifei.charm": {"_名称": "逐风纸鹤 · 云霄护航冷却时间缩短（%）", "mods": {"pickup": {"amount": 40, "step": 5}, "crit": {"amount": 0.04, "step": 0.01}}, "passive": {"amount": 5, "step": 2}}
   }
