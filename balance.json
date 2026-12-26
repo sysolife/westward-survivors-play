@@ -1,0 +1,314 @@
+{
+  "_说明": {"用法": "单机刷新网页生效，联机需重启服务再刷新。只改数值，省略字段沿用内置值。_说明、_名称 为注释。距离为游戏世界单位，速度为单位/秒。", "killReward": "每次击杀的结算奖励，合计向下取整，0~100。"},
+  "killReward": 0.2,
+  "challenge": {
+    "_说明": {"duration": "普通波次的四档秒数，1~3600 递增整数，首领战不计时。", "density": "四档刷新频率倍率，1~10 递增整数，受 arena.maxUnits 限制。"},
+    "duration": [30,45,60,90],
+    "density": [1,2,3,4],
+    "difficulty": {
+      "0": {"_名称": "轻松", "attack": 85, "reduction": -10, "speed": 90, "bossHp": 1},
+      "1": {"_名称": "普通", "attack": 100, "reduction": 0, "speed": 100, "bossHp": 10},
+      "2": {"_名称": "困难", "attack": 115, "reduction": 10, "speed": 110, "bossHp": 100},
+      "3": {"_名称": "噩梦", "attack": 135, "reduction": 20, "speed": 120, "bossHp": 1000},
+      "_说明": {"attack": "怪物攻击百分比，1~500 整数。", "reduction": "怪物减伤百分比，-100~99，负数表示更易受伤。", "speed": "怪物移速百分比，1~500 整数。", "bossHp": "章末首领生命倍率，1~10000 整数。以基础血量为 1 倍，另乘组队人数加成。普通怪和精英怪不受影响。"}
+    }
+  },
+  "arena": {
+    "_说明": {
+      "regenSeconds": "自然回血间隔秒数，0.1~120。",
+      "reviveRatio": "队友过波时阵亡者恢复的生命比例，0.01~1，向上取整。",
+      "critMultiplier": "暴击的基础伤害倍率，1~20。",
+      "immunity": "受伤后无敌秒数，0~60。", "lootSpeed": "掉落物吸附速度，1~5000。", "maxUnits": "同屏怪物上限，6~90 整数，含召唤物。"},
+    "regenSeconds": 5,
+    "reviveRatio": 0.5,
+    "critMultiplier": 2,
+    "immunity": 0.5,
+    "lootSpeed": 460,
+    "maxUnits": 90
+  },
+  "reactions": {
+    "_说明": {
+      "duration": "元素附着秒数，0.02~120。",
+      "cooldown": "同一敌人的反应冷却秒数，0.02~120。",
+      "range": "元素扩散半径，1~2000。",
+      "targets": "最多连锁目标数，1~16 整数。",
+      "arcPower": "电弧伤害倍率，0.001~100。",
+      "spreadPower": "扩散伤害倍率，0.001~100。",
+      "ticks": "持续伤害结算次数，1~16 整数。"
+    },
+    "duration": 2.5,
+    "cooldown": 0.65,
+    "range": 150,
+    "targets": 4,
+    "arcPower": 0.8,
+    "spreadPower": 0.22,
+    "ticks": 3
+  },
+  "shop": {
+    "_说明": {"refresh": "每波首次刷新机缘消耗的灵气，0~10000 整数。", "step": "同类刷新每次增加的灵气费用，含机缘、兵器和炼体，0~10000 整数。"},
+    "refresh": 3,
+    "step": 2
+  },
+  "progression": {
+    "_说明": {
+      "xpPerLoot": "每点拾取灵气转化的经验，0~100。",
+      "gearCost": "装备升级的基础铜钱消耗，乘以当前装备等级，1~10000 整数。",
+      "damagePerTier": "兵器每升一阶增加的基础伤害比例，0~5。",
+      "ratePerTier": "兵器每升一阶增加的基础攻速比例，0~5。",
+      "scatterBonus": "散射武器获得流派固定伤害的倍率，0~5。",
+      "xp": "首次升级经验，1~10000 整数。",
+      "step": "每级增加的经验需求，0~10000 整数。",
+      "clearXp": "每波通关经验，0~10000 整数。",
+      "slots": "上阵兵器数上限，1~6 整数。",
+      "reroll": "兵器和炼体首次刷新灵气，0~10000 整数。",
+      "costs": "四阶兵器的灵气售价，由低到高，1~10000 整数。"
+    },
+    "xp": 18,
+    "xpPerLoot": 0.5,
+    "gearCost": 20,
+    "damagePerTier": 0.28,
+    "ratePerTier": 0.08,
+    "scatterBonus": 0.65,
+    "step": 5,
+    "clearXp": 10,
+    "slots": 5,
+    "reroll": 3,
+    "costs": [12,23,44,84],
+    "arms": {
+      "_说明": {"damage": "基础伤害，1~100000。", "interval": "攻击间隔秒数，0.02~120，连射须大于两倍弹间隔。", "range": "基础攻击距离，1~2000。", "ranks": "各阶特效，由低到高，含义见名称，虎威火铳 1~1000，其余 1~100 整数。"},
+      "iron": {"_名称": "开山斧 · 触发攻击成长所需击杀数", "damage": 25, "interval": 0.99, "range": 153, "ranks": [20,17,14,10]},
+      "wind": {"_名称": "雷公凿 · 闪电连锁次数", "damage": 14, "interval": 0.85, "range": 355, "ranks": [2,3,4,6]},
+      "spear": {"_名称": "三昧火葫芦 · 灼烧秒数", "damage": 13, "interval": 0.7, "range": 335, "ranks": [2,3,4,5]},
+      "bow": {"_名称": "七星连弩 · 散射发数", "damage": 6, "interval": 1, "range": 335, "ranks": [4,5,6,8]},
+      "wheel": {"_名称": "回春玉瓶 · 命中回血概率（百分点）", "damage": 12, "interval": 0.49, "range": 395, "ranks": [30,40,50,65]},
+      "needle": {"_名称": "追魂飞剑 · 追击目标数", "damage": 10, "interval": 0.44, "range": 370, "ranks": [1,2,3,5]},
+      "pistol": {"_名称": "虎威火铳 · 第三枪伤害百分比", "damage": 8, "interval": 1.2, "range": 360, "ranks": [200,225,250,300]}
+    },
+    "runes": {
+      "_说明": {"values": "四阶炼体属性加成，依次由低到高，1~1000 整数，单位见名称。"},
+      "eye": {"_名称": "千里眼 · 射程（点）", "values": [20,40,60,80]},
+      "foot": {"_名称": "神行足 · 移速（百分点）", "values": [4,7,10,15]},
+      "heart": {"_名称": "玲珑心 · 生命（点）", "values": [5,10,15,25]},
+      "hand": {"_名称": "无影手 · 攻速（百分点）", "values": [5,10,15,22]},
+      "arm": {"_名称": "麒麟臂 · 近战伤害（点）", "values": [2,4,6,10]},
+      "shoulder": {"_名称": "穿云肩 · 远程伤害（点）", "values": [1,2,3,5]},
+      "bone": {"_名称": "金刚骨 · 护甲（点）", "values": [1,2,3,5]},
+      "fang": {"_名称": "噬魂牙 · 吸血概率（百分点）", "values": [2,4,6,9]},
+      "soul": {"_名称": "炼元神 · 法术伤害（点）", "values": [2,4,6,10]},
+      "power": {"_名称": "霸王力 · 攻击（百分点）", "values": [5,9,14,20]},
+      "focus": {"_名称": "天眼通 · 暴击率（百分点）", "values": [3,5,8,12]},
+      "core": {"_名称": "凝内丹 · 技能冷却缩减（百分点）", "values": [3,5,8,12]}
+    },
+    "bonds": {
+      "_说明": {"values": "同系兵器三档羁绊加成，1~1000 整数，单位见名称。"},
+      "melee": {"_名称": "刀剑 · 攻击（百分点）", "values": [8,18,30]},
+      "ranged": {"_名称": "灵射 · 攻速（百分点）", "values": [8,18,30]},
+      "magic": {"_名称": "仙法 · 法术伤害（点）", "values": [3,7,12]}
+    }
+  },
+  "heroes": {
+    "_说明": {
+      "stats": {
+        "hp": "最大生命，1~100000。",
+        "damage": "基础攻击，1~100000。",
+        "rate": "基础每秒攻击次数，0.01~60。",
+        "range": "基础射程，1~2000。",
+        "speed": "移动速度，1~2000。",
+        "pickup": "吸附半径，0~2000。",
+        "crit": "暴击概率，0~1。",
+        "regen": "每次自然回血，0~2000。",
+        "pierce": "额外穿透数，0~32 整数。"
+      },
+      "waveHeal": "波间回复生命，0~2000。",
+      "damageReduction": "减伤比例，0~1。",
+      "extraBolts": "额外散射发数，0~16 整数。",
+      "skill": {
+        "duration": "持续秒数，0.02~600，不超过冷却。",
+        "cooldown": "冷却秒数，0.02~600。",
+        "radius": "作用半径，1~2000。",
+        "tick": "效果触发间隔秒数，0.02~600。",
+        "effects": {"damage": "factor 为伤害倍率（0.001~1000），push 为击退距离（0~1000）。", "heal": "amount 为每次治疗生命值，0.001~1000。", "shield": "hpRatio 为护盾占最大生命的比例，0.001~1000。"}
+      }
+    },
+    "wukong": {
+      "_名称": "孙悟空",
+      "stats": {"hp": 120, "damage": 22, "rate": 1.4285714285714286, "range": 140, "speed": 250, "pickup": 70, "crit": 0.15, "regen": 0, "pierce": 0},
+      "waveHeal": 0,
+      "skill": {"duration": 3, "cooldown": 15, "radius": 200, "tick": 0.25, "effects": {"damage": {"factor": 0.5, "push": 12}}}
+    },
+    "tangseng": {
+      "_名称": "唐僧",
+      "stats": {"hp": 100, "damage": 12, "rate": 2.2222222222222223, "range": 380, "speed": 200, "pickup": 90, "crit": 0, "regen": 3, "pierce": 0},
+      "waveHeal": 10,
+      "skill": {"duration": 4, "cooldown": 18, "radius": 180, "tick": 0.5, "effects": {"shield": {"hpRatio": 0.4}, "damage": {"factor": 0.8}}}
+    },
+    "guanyin": {
+      "_名称": "观音菩萨",
+      "stats": {"hp": 95, "damage": 15, "rate": 1.7857142857142856, "range": 410, "speed": 215, "pickup": 100, "crit": 0, "regen": 0, "pierce": 2},
+      "waveHeal": 0,
+      "skill": {"duration": 4, "cooldown": 18, "radius": 220, "tick": 1, "effects": {"damage": {"factor": 0.55, "push": 3}, "heal": {"amount": 6}}}
+    },
+    "bajie": {
+      "_名称": "猪八戒",
+      "stats": {"hp": 200, "damage": 26, "rate": 1.0526315789473684, "range": 135, "speed": 185, "pickup": 80, "crit": 0, "regen": 0, "pierce": 0},
+      "waveHeal": 0,
+      "damageReduction": 0.2,
+      "skill": {"duration": 5, "cooldown": 16, "radius": 260, "tick": 1, "effects": {"shield": {"hpRatio": 0.25}}}
+    },
+    "feifei": {
+      "_名称": "非非",
+      "stats": {"hp": 100, "damage": 8, "rate": 1.8181818181818181, "range": 360, "speed": 235, "pickup": 105, "crit": 0, "regen": 0, "pierce": 0},
+      "waveHeal": 0,
+      "extraBolts": 2,
+      "skill": {"duration": 4, "cooldown": 16, "radius": 165, "tick": 0.5, "effects": {"shield": {"hpRatio": 0.25}, "damage": {"factor": 1.2, "push": 8}}}
+    }
+  },
+  "enemies": {
+    "_说明": {
+      "hp": "基础生命，1~1000000。",
+      "extraHpPerAlly": "每多一名玩家增加的生命比例，0~10，1 表示增加 100%。",
+      "speed": "基础移动速度，0~2000。",
+      "damage": "基础攻击伤害，0~2000。",
+      "keep": "与玩家保持的距离，0~2000。",
+      "radius": "碰撞半径，1~150。",
+      "drop": "掉落灵气，0~10000 整数。"
+    },
+    "imp": {"_名称": "黑风小妖", "hp": 18, "extraHpPerAlly": 0, "speed": 76, "damage": 10, "keep": 0, "radius": 15, "drop": 2},
+    "wolf": {"_名称": "山林狼妖", "hp": 14, "extraHpPerAlly": 0, "speed": 121, "damage": 8, "keep": 0, "radius": 15, "drop": 2},
+    "snake": {"_名称": "竹林蛇妖", "hp": 17, "extraHpPerAlly": 0, "speed": 70, "damage": 8, "keep": 175, "radius": 15, "drop": 2},
+    "scholar": {"_名称": "白衣秀士", "hp": 230, "extraHpPerAlly": 0, "speed": 90, "damage": 12, "keep": 105, "radius": 27, "drop": 24},
+    "sage": {"_名称": "凌虚子", "hp": 310, "extraHpPerAlly": 0, "speed": 105, "damage": 14, "keep": 0, "radius": 27, "drop": 24},
+    "bear": {"_名称": "黑熊精", "hp": 2700, "extraHpPerAlly": 1, "speed": 85, "damage": 20, "keep": 0, "radius": 44, "drop": 100},
+    "rat": {"_名称": "黄风鼠妖", "hp": 24, "extraHpPerAlly": 0, "speed": 118, "damage": 10, "keep": 0, "radius": 15, "drop": 2},
+    "scorpion": {"_名称": "沙岭蝎妖", "hp": 34, "extraHpPerAlly": 0, "speed": 82, "damage": 16, "keep": 0, "radius": 15, "drop": 2},
+    "dust": {"_名称": "风沙小妖", "hp": 22, "extraHpPerAlly": 0, "speed": 90, "damage": 9, "keep": 165, "radius": 15, "drop": 2},
+    "tiger": {"_名称": "虎先锋", "hp": 350, "extraHpPerAlly": 0, "speed": 118, "damage": 15, "keep": 0, "radius": 27, "drop": 24},
+    "guard": {"_名称": "黄沙统领", "hp": 385, "extraHpPerAlly": 0, "speed": 93, "damage": 14, "keep": 0, "radius": 27, "drop": 24},
+    "marten": {"_名称": "黄风怪", "hp": 4800, "extraHpPerAlly": 1, "speed": 105, "damage": 25, "keep": 0, "radius": 44, "drop": 100},
+    "shrimp": {"_名称": "巡河虾兵", "hp": 26, "extraHpPerAlly": 0, "speed": 124, "damage": 11, "keep": 0, "radius": 15, "drop": 2},
+    "crab": {"_名称": "铁钳蟹将", "hp": 41, "extraHpPerAlly": 0, "speed": 79, "damage": 15, "keep": 0, "radius": 15, "drop": 2},
+    "foam": {"_名称": "浪花精", "hp": 24, "extraHpPerAlly": 0, "speed": 86, "damage": 10, "keep": 178, "radius": 15, "drop": 2},
+    "carp": {"_名称": "金鳞将军", "hp": 395, "extraHpPerAlly": 0, "speed": 104, "damage": 16, "keep": 0, "radius": 27, "drop": 24},
+    "turtle": {"_名称": "镇水龟将", "hp": 485, "extraHpPerAlly": 0, "speed": 76, "damage": 17, "keep": 0, "radius": 27, "drop": 24},
+    "wujing": {"_名称": "卷帘大将", "hp": 5400, "extraHpPerAlly": 1, "speed": 111, "damage": 25, "keep": 0, "radius": 44, "drop": 100},
+    "bat": {"_名称": "山蝠", "hp": 29, "extraHpPerAlly": 0, "speed": 129, "damage": 12, "keep": 0, "radius": 15, "drop": 2},
+    "wisp": {"_名称": "磷火", "hp": 27, "extraHpPerAlly": 0, "speed": 93, "damage": 10, "keep": 190, "radius": 15, "drop": 2},
+    "maiden": {"_名称": "送饭村姑", "hp": 370, "extraHpPerAlly": 0, "speed": 114, "damage": 15, "keep": 150, "radius": 27, "drop": 24},
+    "granny": {"_名称": "寻女老妪", "hp": 425, "extraHpPerAlly": 0, "speed": 91, "damage": 16, "keep": 0, "radius": 27, "drop": 24},
+    "elder": {"_名称": "白发老翁", "hp": 500, "extraHpPerAlly": 0, "speed": 106, "damage": 18, "keep": 0, "radius": 27, "drop": 24},
+    "boneQueen": {"_名称": "白骨精", "hp": 6100, "extraHpPerAlly": 1, "speed": 107, "damage": 26, "keep": 0, "radius": 44, "drop": 100}
+  },
+  "chapters": {
+    "_说明": {
+      "waves": {
+        "interval": "基础刷怪间隔秒数，0.02~120，实际间隔除以密度倍率。",
+        "strength": "普通怪生命倍率，0.01~10。",
+        "haste": "移动速度倍率，0.01~10。",
+        "first": "首次通关奖励，0~10000 整数。",
+        "repeat": "重复通关奖励，0~10000 整数。",
+        "budget": "从此波起步时的初始灵气，0~10000 整数。"
+      }
+    },
+    "forest": {
+      "_名称": "黑风山",
+      "waves": {
+        "forest-1": {"_名称": "夜入山林", "interval": 0.87, "strength": 1, "haste": 1.03, "first": 20, "repeat": 5, "budget": 0},
+        "forest-2": {"_名称": "林间妖影", "interval": 0.8265, "strength": 1.09, "haste": 1.0712000000000002, "first": 25, "repeat": 10, "budget": 20},
+        "forest-3": {"_名称": "竹林蛇踪", "interval": 0.783, "strength": 1.18, "haste": 1.1124, "first": 30, "repeat": 15, "budget": 40},
+        "forest-4": {"_名称": "群妖围寺", "interval": 0.7394999999999999, "strength": 1.27, "haste": 1.1536000000000002, "first": 35, "repeat": 20, "budget": 60},
+        "forest-5": {"_名称": "白衣拦路", "interval": 0.6960000000000001, "strength": 1.3599999999999999, "haste": 1.1947999999999999, "first": 40, "repeat": 25, "budget": 80},
+        "forest-6": {"_名称": "黑风古道", "interval": 0.6525, "strength": 1.45, "haste": 1.236, "first": 45, "repeat": 30, "budget": 100},
+        "forest-7": {"_名称": "苍狼夜袭", "interval": 0.609, "strength": 1.54, "haste": 1.2772000000000001, "first": 50, "repeat": 35, "budget": 120},
+        "forest-8": {"_名称": "妖洞深处", "interval": 0.5654999999999999, "strength": 1.63, "haste": 1.3184, "first": 55, "repeat": 40, "budget": 140},
+        "forest-9": {"_名称": "双妖守门", "interval": 0.522, "strength": 1.72, "haste": 1.3596000000000001, "first": 60, "repeat": 45, "budget": 160},
+        "forest-10": {"_名称": "黑风洞主", "interval": 0.55, "strength": 1.81, "haste": 1.3599999999999999, "first": 100, "repeat": 50, "budget": 180}
+      }
+    },
+    "ridge": {
+      "_名称": "黄风岭",
+      "waves": {
+        "ridge-1": {"_名称": "初入黄风岭", "interval": 0.87, "strength": 1, "haste": 1.03, "first": 20, "repeat": 5, "budget": 0},
+        "ridge-2": {"_名称": "沙海鼠群", "interval": 0.8265, "strength": 1.09, "haste": 1.0712000000000002, "first": 25, "repeat": 10, "budget": 20},
+        "ridge-3": {"_名称": "毒尾潜行", "interval": 0.783, "strength": 1.18, "haste": 1.1124, "first": 30, "repeat": 15, "budget": 40},
+        "ridge-4": {"_名称": "风刃袭来", "interval": 0.7394999999999999, "strength": 1.27, "haste": 1.1536000000000002, "first": 35, "repeat": 20, "budget": 60},
+        "ridge-5": {"_名称": "猛虎拦路", "interval": 0.6960000000000001, "strength": 1.3599999999999999, "haste": 1.1947999999999999, "first": 40, "repeat": 25, "budget": 80},
+        "ridge-6": {"_名称": "黄沙古道", "interval": 0.6525, "strength": 1.45, "haste": 1.236, "first": 45, "repeat": 30, "budget": 100},
+        "ridge-7": {"_名称": "沙暴将至", "interval": 0.609, "strength": 1.54, "haste": 1.2772000000000001, "first": 50, "repeat": 35, "budget": 120},
+        "ridge-8": {"_名称": "风沙迷阵", "interval": 0.5654999999999999, "strength": 1.63, "haste": 1.3184, "first": 55, "repeat": 40, "budget": 140},
+        "ridge-9": {"_名称": "妖王座下", "interval": 0.522, "strength": 1.72, "haste": 1.3596000000000001, "first": 60, "repeat": 45, "budget": 160},
+        "ridge-10": {"_名称": "三昧神风", "interval": 0.55, "strength": 1.81, "haste": 1.3599999999999999, "first": 100, "repeat": 50, "budget": 180}
+      }
+    },
+    "river": {
+      "_名称": "流沙河",
+      "waves": {
+        "river-1": {"_名称": "八百流沙界", "interval": 0.87, "strength": 1, "haste": 1.03, "first": 20, "repeat": 5, "budget": 0},
+        "river-2": {"_名称": "鹅毛沉底", "interval": 0.8265, "strength": 1.09, "haste": 1.0712000000000002, "first": 25, "repeat": 10, "budget": 20},
+        "river-3": {"_名称": "八戒探水", "interval": 0.783, "strength": 1.18, "haste": 1.1124, "first": 30, "repeat": 15, "budget": 40},
+        "river-4": {"_名称": "暗流卷浪", "interval": 0.7394999999999999, "strength": 1.27, "haste": 1.1536000000000002, "first": 35, "repeat": 20, "budget": 60},
+        "river-5": {"_名称": "金鳞跃浪", "interval": 0.6960000000000001, "strength": 1.3599999999999999, "haste": 1.1947999999999999, "first": 40, "repeat": 25, "budget": 80},
+        "river-6": {"_名称": "河心斗法", "interval": 0.6525, "strength": 1.45, "haste": 1.236, "first": 45, "repeat": 30, "budget": 100},
+        "river-7": {"_名称": "龟将镇渡", "interval": 0.609, "strength": 1.54, "haste": 1.2772000000000001, "first": 50, "repeat": 35, "budget": 120},
+        "river-8": {"_名称": "九骷浮水", "interval": 0.5654999999999999, "strength": 1.63, "haste": 1.3184, "first": 55, "repeat": 40, "budget": 140},
+        "river-9": {"_名称": "木叉传旨", "interval": 0.522, "strength": 1.72, "haste": 1.3596000000000001, "first": 60, "repeat": 45, "budget": 160},
+        "river-10": {"_名称": "收服沙悟净", "interval": 0.55, "strength": 1.81, "haste": 1.3599999999999999, "first": 100, "repeat": 50, "budget": 180}
+      }
+    },
+    "bone": {
+      "_名称": "白虎岭",
+      "waves": {
+        "bone-1": {"_名称": "别过五庄观", "interval": 0.87, "strength": 1, "haste": 1.03, "first": 20, "repeat": 5, "budget": 0},
+        "bone-2": {"_名称": "荒岭寻斋", "interval": 0.8265, "strength": 1.09, "haste": 1.0712000000000002, "first": 25, "repeat": 10, "budget": 20},
+        "bone-3": {"_名称": "一打 · 村姑献饭", "interval": 0.783, "strength": 1.18, "haste": 1.1124, "first": 30, "repeat": 15, "budget": 40},
+        "bone-4": {"_名称": "荒冢鬼火", "interval": 0.7394999999999999, "strength": 1.27, "haste": 1.1536000000000002, "first": 35, "repeat": 20, "budget": 60},
+        "bone-5": {"_名称": "山道哭声", "interval": 0.6960000000000001, "strength": 1.3599999999999999, "haste": 1.1947999999999999, "first": 40, "repeat": 25, "budget": 80},
+        "bone-6": {"_名称": "二打 · 老妪寻女", "interval": 0.6525, "strength": 1.45, "haste": 1.236, "first": 45, "repeat": 30, "budget": 100},
+        "bone-7": {"_名称": "妖气遮天", "interval": 0.609, "strength": 1.54, "haste": 1.2772000000000001, "first": 50, "repeat": 35, "budget": 120},
+        "bone-8": {"_名称": "枯林迷途", "interval": 0.5654999999999999, "strength": 1.63, "haste": 1.3184, "first": 55, "repeat": 40, "budget": 140},
+        "bone-9": {"_名称": "三打 · 老翁寻亲", "interval": 0.522, "strength": 1.72, "haste": 1.3596000000000001, "first": 60, "repeat": 45, "budget": 160},
+        "bone-10": {"_名称": "白骨现形", "interval": 0.55, "strength": 1.81, "haste": 1.3599999999999999, "first": 100, "repeat": 50, "budget": 180}
+      }
+    }
+  },
+  "temporary": {
+    "_说明": {"cost": "购买消耗灵气，0~10000 整数。", "amount": "局内属性加成，0~1000，单位见名称。", "heal": "即时回复生命，0~10000 整数。"},
+    "power": {"_名称": "大力丸 · 攻击（0.1 表示 10%）", "cost": 15, "amount": 0.2, "heal": 0},
+    "haste": {"_名称": "疾风符 · 攻速（0.1 表示 10%）", "cost": 15, "amount": 0.15, "heal": 0},
+    "boots": {"_名称": "神行符 · 移速（0.1 表示 10%）", "cost": 12, "amount": 0.1, "heal": 0},
+    "peach": {"_名称": "蟠桃 · 生命（点）", "cost": 15, "amount": 20, "heal": 0},
+    "reach": {"_名称": "如意符 · 射程（0.1 表示 10%）", "cost": 10, "amount": 0.15, "heal": 0},
+    "heal": {"_名称": "九转还魂丹 · 生命（点）", "cost": 8, "amount": 0, "heal": 30}
+  },
+  "permanent": {
+    "_说明": {"cost": "永久修炼基础花费，0~10000 整数。", "amount": "每级属性加成，0~1000，单位见名称。"},
+    "hp": {"_名称": "金刚不坏 · 生命（点）", "cost": 20, "amount": 5},
+    "damage": {"_名称": "力拔山河 · 攻击（0.1 表示 10%）", "cost": 20, "amount": 0.05},
+    "rate": {"_名称": "疾风迅雷 · 攻速（0.1 表示 10%）", "cost": 20, "amount": 0.03},
+    "speed": {"_名称": "腾云驾雾 · 移速（0.1 表示 10%）", "cost": 20, "amount": 0.02},
+    "range": {"_名称": "神通广大 · 射程（0.1 表示 10%）", "cost": 20, "amount": 0.03},
+    "pickup": {"_名称": "聚灵心法 · 拾取范围（0.1 表示 10%）", "cost": 20, "amount": 0.05}
+  },
+  "equipment": {
+    "_说明": {
+      "mods": "装备属性。damage 攻击、rate 攻速、speed 移速、range 射程、crit 暴击率以 0.01 表示 1%，hp 生命、regen 每次自然回血、pickup 吸附半径用绝对值。",
+      "passive": "被动效果，具体单位见名称。",
+      "amount": "一级初值，0.0001~1000。",
+      "step": "每升一级的增量，0.0001~1000。"
+    },
+    "wukong.relic": {"_名称": "齐天印 · 暴击时额外增伤（%）", "mods": {"damage": {"amount": 0.08, "step": 0.02}, "crit": {"amount": 0.03, "step": 0.01}}, "passive": {"amount": 10, "step": 3}},
+    "wukong.armor": {"_名称": "锁子黄金甲 · 受击后无敌时间延长（ms）", "mods": {"hp": {"amount": 20, "step": 4}, "speed": {"amount": 0.03, "step": 0.01}}, "passive": {"amount": 50, "step": 15}},
+    "wukong.charm": {"_名称": "筋斗云 · 大闹天宫期间攻速提升（%）", "mods": {"rate": {"amount": 0.05, "step": 0.01}, "pickup": {"amount": 20, "step": 5}}, "passive": {"amount": 15, "step": 3}},
+    "tangseng.relic": {"_名称": "紫金钵 · 施放金钟护体时自身回血（HP）", "mods": {"damage": {"amount": 0.06, "step": 0.02}, "range": {"amount": 0.06, "step": 0.01}}, "passive": {"amount": 8, "step": 2}},
+    "tangseng.armor": {"_名称": "锦襕袈裟 · 金钟护体的护盾值提升（%）", "mods": {"hp": {"amount": 16, "step": 4}, "regen": {"amount": 1, "step": 1}}, "passive": {"amount": 10, "step": 4}},
+    "tangseng.charm": {"_名称": "白龙铃 · 通关每波后额外回血（HP）", "mods": {"speed": {"amount": 0.05, "step": 0.01}, "pickup": {"amount": 25, "step": 5}}, "passive": {"amount": 5, "step": 2}},
+    "guanyin.relic": {"_名称": "杨柳枝 · 甘露每次治疗额外回血（HP）", "mods": {"rate": {"amount": 0.06, "step": 0.02}, "range": {"amount": 0.05, "step": 0.01}}, "passive": {"amount": 1, "step": 1}},
+    "guanyin.armor": {"_名称": "莲华衣 · 生命低于一半时减伤（%）", "mods": {"hp": {"amount": 14, "step": 4}, "speed": {"amount": 0.04, "step": 0.01}}, "passive": {"amount": 12, "step": 3}},
+    "guanyin.charm": {"_名称": "甘露净瓶 · 甘露普降伤害提升（%）", "mods": {"damage": {"amount": 0.06, "step": 0.01}, "pickup": {"amount": 20, "step": 5}}, "passive": {"amount": 15, "step": 5}},
+    "bajie.relic": {"_名称": "天河战鼓 · 嘲讽期间伤害提升（%）", "mods": {"damage": {"amount": 0.08, "step": 0.02}, "range": {"amount": 0.06, "step": 0.01}}, "passive": {"amount": 15, "step": 4}},
+    "bajie.armor": {"_名称": "天蓬战甲 · 所受伤害额外降低（%）", "mods": {"hp": {"amount": 20, "step": 6}, "regen": {"amount": 1, "step": 1}}, "passive": {"amount": 5, "step": 1}},
+    "bajie.charm": {"_名称": "人参果 · 每波内每击杀 10 个敌人回血（HP）", "mods": {"pickup": {"amount": 25, "step": 5}, "rate": {"amount": 0.05, "step": 0.01}}, "passive": {"amount": 3, "step": 1}},
+    "feifei.relic": {"_名称": "星火纸鸢 · 每片伤害占攻击力的比例（%）", "mods": {"damage": {"amount": 0.1, "step": 0.02}, "rate": {"amount": 0.05, "step": 0.01}}, "passive": {"amount": 45, "step": 5}},
+    "feifei.armor": {"_名称": "云翼飞衣 · 有护盾时减伤（%）", "mods": {"hp": {"amount": 20, "step": 4}, "speed": {"amount": 0.05, "step": 0.01}}, "passive": {"amount": 10, "step": 3}},
+    "feifei.charm": {"_名称": "逐风纸鹤 · 云霄护航冷却时间缩短（%）", "mods": {"pickup": {"amount": 40, "step": 5}, "crit": {"amount": 0.04, "step": 0.01}}, "passive": {"amount": 5, "step": 2}}
+  }
+}
